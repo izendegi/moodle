@@ -2507,5 +2507,28 @@ function xmldb_main_upgrade($oldversion) {
         upgrade_main_savepoint(true, 2026112400.01);
     }
 
+    if ($oldversion < 2026120300.01) {
+        $table = new xmldb_table('groups');
+
+        // Define field component to be added to groups.
+        $field = new xmldb_field('component', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null, 'participation');
+
+        // Conditionally launch add field component.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Define field itemid to be added to groups.
+        $field = new xmldb_field('itemid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'component');
+
+        // Conditionally launch add field itemid.
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Main savepoint reached.
+        upgrade_main_savepoint(true, 2026120300.01);
+    }
+
     return true;
 }
