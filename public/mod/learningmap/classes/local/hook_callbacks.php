@@ -48,7 +48,7 @@ class hook_callbacks {
      * @param before_http_headers $beforehttpheadershook the hook object
      */
     public static function inject_backlinks_into_activity_header(before_http_headers $beforehttpheadershook): void {
-        global $OUTPUT, $PAGE;
+        global $PAGE;
 
         if (defined('LEARNINGMAP_NO_BACKLINK')) {
             return;
@@ -99,8 +99,7 @@ class hook_callbacks {
             }
 
             if ($backlinktext) {
-                $activityheader = $PAGE->activityheader->export_for_template($OUTPUT);
-                $PAGE->activityheader->set_description(($activityheader['description'] ?? '') . $backlinktext);
+                $PAGE->add_header_action($backlinktext);
             }
         } catch (Exception $e) {
             debugging($e->getMessage());

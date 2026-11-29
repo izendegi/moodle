@@ -440,8 +440,7 @@ function learningmap_before_http_headers() {
         }
 
         if ($backlinktext) {
-            $activityheader = $PAGE->activityheader->export_for_template($OUTPUT);
-            $PAGE->activityheader->set_description($activityheader['description'] . $backlinktext);
+            $PAGE->add_header_action($backlinktext);
         }
     } catch (Exception $e) {
         debugging($e->getMessage());
