@@ -427,12 +427,26 @@ class format_onetopic extends core_courseformat\base {
     }
 
     /**
+     * Returns the get_view_url() options for returning to a section on the page.
+     *
+     * Onetopic overrides get_sectionid() to always return null (for displayonesection UI),
+     * so return options must use the real singlesection id from the parent class.
+     *
+     * @param section_info|stdClass|null $section
+     * @return int[]
+     */
+    public function get_return_options(section_info|stdClass|null $section): array {
+        return ['pagesectionid' => parent::get_sectionid() ?? 0];
+    }
+
+    /**
      * The URL to use for the specified course (with section).
      *
      * @param section_info|stdClass|int|null $section Section object from database or just field course_sections.section
      *     if omitted the course view page is returned
      * @param array $options options for view URL. At the moment we use:
-     *     'sr' (int) used by multipage formats to specify to which section to return
+     *     'pagesectionid' (int) the section ID of the page to display (null or 0 for course main page)
+     *     'sr' (int) the section number of the page to display (deprecated since Moodle 5.3)
      *     'permalink' (bool) if true, URL uses section IDs instead of section numbers
      *     'anchortotabstree' (bool) if true, URL contains anchor for the tabs
      * @return null|\core\url
@@ -445,8 +459,14 @@ class format_onetopic extends core_courseformat\base {
                     : $this->get_section($section, IGNORE_MISSING);
         $permalink = $options['permalink'] ?? false;
 
-        if (array_key_exists('sr', $options)) {
-            $pagesection = $this->get_section($options['sr'], IGNORE_MISSING);
+        if (array_key_exists('pagesectionid', $options)) {
+            $pagesectionid = $options['pagesectionid'] ?? null;
+            $pagesection = $pagesectionid
+                ? $this->get_modinfo()->get_section_info_by_id($pagesectionid, IGNORE_MISSING)
+                : null;
+        } else if (array_key_exists('sr', $options)) {
+            // TODO: Remove this in Moodle 7.0 (MDL-88498).
+            $pagesection = !is_null($options['sr']) ? $this->get_section($options['sr'], IGNORE_MISSING) : null;
         } else {
             $pagesection = $section;
             if ($pagesection && $pagesection->get_component_instance() && $pagesection->displaymode != 'summary') {
@@ -772,17 +792,11 @@ class format_onetopic extends core_courseformat\base {
         $elements = parent::create_edit_form_elements($mform, $forsection);
 
         if (!$forsection && (empty($COURSE->id) || $COURSE->id == SITEID)) {
-            // Add "numsections" element to the create course form - it will force new course to be prepopulated
-            // with empty sections.
-            // The "Number of sections" option is no longer available when editing course, instead teachers should
-            // delete and add sections when needed.
+            // Custom sections are always created with the default number of sections.
             $courseconfig = get_config('moodlecourse');
-            $max = (int)$courseconfig->maxsections;
-            $element = $mform->addElement('select', 'numsections', get_string('numberweeks'), range(0, $max ?: 52));
+            $element = $mform->addElement('hidden', 'numsections');
             $mform->setType('numsections', PARAM_INT);
-            if (is_null($mform->getElementValue('numsections'))) {
-                $mform->setDefault('numsections', $courseconfig->numsections);
-            }
+            $mform->setDefault('numsections', $courseconfig->numsections);
             array_unshift($elements, $element);
         }
 
@@ -1291,6 +1305,19 @@ class format_onetopic extends core_courseformat\base {
 
         // The display is SINGLEPAGE when we move a section, in other case we use the MULTIPAGE.
         return ($destsection && $move) || $this->subsectionmode ? COURSE_DISPLAY_SINGLEPAGE : COURSE_DISPLAY_MULTIPAGE;
+    }
+
+    /**
+     * Onetopic supports the activity previous/next footer.
+     *
+     * The site setting format_onetopic/enablelinearnav turns the footer on or off.
+     * This is separate from the format's own section navigation.
+     *
+     * @return bool
+     */
+    #[\Override]
+    public static function uses_linear_navigation(): bool {
+        return true;
     }
 }
 
