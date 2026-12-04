@@ -22,8 +22,9 @@
  * @package    block_xp
  * @copyright  2014 Frédéric Massart
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @codingStandardsIgnoreFile
  */
+
+// phpcs:ignoreFile
 
 $string['actionrules'] = 'Action rules';
 $string['actionrules_help'] = "Action rules allow to create conditions determining when and how many points are given to students.
@@ -628,8 +629,12 @@ $string['privacy:path:logs'] = 'Logs';
 $string['privacy:path:userflags'] = 'User flags';
 $string['privacy:metadata:log'] = 'Stores a log of events';
 $string['privacy:metadata:logs'] = 'Stores log of points';
+$string['privacy:metadata:log:envid'] = 'A reference to the environment associated with the activity, whose meaning depends on the reason or rule.';
 $string['privacy:metadata:log:eventname'] = 'The event name';
+$string['privacy:metadata:log:objectid'] = 'A reference to the item involved in the activity, whose meaning depends on the reason or rule.';
+$string['privacy:metadata:log:parentid'] = 'A reference to a related element. Its meaning depends on the reason or rule.';
 $string['privacy:metadata:log:reason'] = 'The reason';
+$string['privacy:metadata:log:ruleid'] = 'The identifier of the rule that matched the activity, if applicable.';
 $string['privacy:metadata:log:subtype'] = 'The reason\'s sub type.';
 $string['privacy:metadata:log:time'] = 'The date at which it happened';
 $string['privacy:metadata:log:userid'] = 'The user who gained the points';
@@ -983,7 +988,7 @@ $string['tinytimeminutes'] = '{$a}m';
 $string['tinytimehours'] = '{$a}h';
 $string['tinytimedays'] = '{$a}d';
 $string['tinytimeweeks'] = '{$a}w';
-$string['tinytimewithinayearformat'] = '%b %e';     // No, this is not a regex! @codingStandardsIgnoreLine.
+$string['tinytimewithinayearformat'] = '%b %e';     // No, this is not a regex!
 $string['tinytimeolderyearformat'] = '%b %Y';
 $string['tryme'] = 'Try me';
 $string['type'] = 'Type';
