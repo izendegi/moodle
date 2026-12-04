@@ -572,7 +572,8 @@ function journal_get_user_grades($journal, $userid = 0) {
 function journal_update_grades($journal = null, $userid = 0, $nullifnone = true) {
     global $CFG, $DB;
 
-    if (!function_exists('grade_update')) { // Workaround for buggy PHP versions.
+    // Workaround for buggy PHP versions.
+    if (!function_exists('grade_update')) {
         require_once($CFG->libdir . '/gradelib.php');
     }
 
@@ -615,7 +616,8 @@ function journal_update_grades($journal = null, $userid = 0, $nullifnone = true)
  */
 function journal_grade_item_update($journal, $grades = null) {
     global $CFG;
-    if (!function_exists('grade_update')) { // Workaround for buggy PHP versions.
+    // Workaround for buggy PHP versions.
+    if (!function_exists('grade_update')) {
         require_once($CFG->libdir . '/gradelib.php');
     }
 
@@ -746,7 +748,8 @@ function journal_count_entries($journal, $groupids = 0, bool $needsgrading = fal
         $groupids = [$groupids];
     }
 
-    if (is_array($groupids) && !empty($groupids)) {     // How many in a particular group?
+    if (is_array($groupids) && !empty($groupids)) {
+        // How many in a particular group?
         $params = [$journal->id];
         $sqlin = $DB->get_in_or_equal($groupids);
 
@@ -755,7 +758,8 @@ function journal_count_entries($journal, $groupids = 0, bool $needsgrading = fal
                 JOIN {user} u ON u.id = g.userid
                 WHERE j.journal = ? AND g.groupid $sqlin[0]" . $needsgradingsql;
         $journals = $DB->get_records_sql($sql, array_merge($params, $sqlin[1]));
-    } else if ($groupids === 0 || $groupids === false) { // Count all the entries from the whole course.
+    } else if ($groupids === 0 || $groupids === false) {
+        // Count all the entries from the whole course.
         $sql = 'SELECT DISTINCT u.id FROM {journal_entries} j
                 JOIN {user} u ON u.id = j.userid
                 WHERE j.journal = ?' . $needsgradingsql;
@@ -927,17 +931,15 @@ function journal_print_user_entry($course, $user, $entry, $teachers, $grades, $c
     $context = context_module::instance($cmid);
 
     $entryid = 'entry-' . $user->id;
-    // PR Change: Added 'table-reboot' class for Moodle 5.0 compatibility.
-    // Also kept 'journaluserentry' for specific styling.
     $content = html_writer::start_div('journaluserentrywrapper');
-    $content .= html_writer::start_tag('table', ['class' => 'journaluserentry table-reboot mb-1', 'id' => $entryid]);
+    // Native disclosure controls work with both Bootstrap versions and without JavaScript.
+    $content .= html_writer::start_tag('details', ['class' => 'journalentry', 'open' => 'open']);
 
-    // User picture and fullname row.
-    $content .= html_writer::start_tag('tr');
-    $content .= html_writer::tag(
-        'td',
+    // Keep the participant and grading status visible when the entry is collapsed.
+    $content .= html_writer::start_tag('summary', ['class' => 'journalentryheading']);
+    $content .= html_writer::span(
         $OUTPUT->user_picture($user, ['courseid' => $course->id, 'alttext' => true]),
-        ['class' => 'userpix']
+        'userpix'
     );
 
     $userfullname = html_writer::tag('strong', fullname($user));
@@ -962,8 +964,9 @@ function journal_print_user_entry($course, $user, $entry, $teachers, $grades, $c
             );
         }
     }
-    $content .= html_writer::tag('td', $userfullname, ['class' => 'userfullname']);
-    $content .= html_writer::end_tag('tr');
+    $content .= html_writer::span($userfullname, 'userfullname');
+    $content .= html_writer::end_tag('summary');
+    $content .= html_writer::start_tag('table', ['class' => 'journaluserentry table-reboot mb-1', 'id' => $entryid]);
 
     // Entry content row.
     $content .= html_writer::start_tag('tr');
@@ -1178,6 +1181,7 @@ function journal_print_user_entry($course, $user, $entry, $teachers, $grades, $c
     }
 
     $content .= html_writer::end_tag('table');
+    $content .= html_writer::end_tag('details');
     $content .= html_writer::end_div();
 
     echo $content;
