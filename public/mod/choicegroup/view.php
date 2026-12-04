@@ -54,6 +54,22 @@ if (!$choicegroup = choicegroup_get_choicegroup($cm->instance)) {
     throw new moodle_exception('invalidcoursemodule');
 }
 
+// Load real-time enrollment limit validator when min or max is configured.
+if ($choicegroup->multipleenrollmentspossible == 1) {
+    $jsmin = (int)($choicegroup->minenrollments ?? 0);
+    $jsmax = (int)($choicegroup->maxenrollments ?? 0);
+    if ($jsmin > 0 || $jsmax > 0) {
+        $PAGE->requires->strings_for_js(
+            ['enrollmentlimit_exact', 'enrollmentlimit_min', 'enrollmentlimit_toomany', 'enrollmentlimit_toomany_exact'],
+            'choicegroup'
+        );
+        $PAGE->requires->js_call_amd('mod_choicegroup/enrollment_limit_validator', 'init', [[
+            'minenrollments' => $jsmin,
+            'maxenrollments' => $jsmax,
+        ]]);
+    }
+}
+
 $choicegroupgroups = choicegroup_get_groups($choicegroup);
 $choicegroupusers = [];
 
@@ -105,32 +121,46 @@ $completion->set_module_viewed($cm);
 // Submit any new data if there is any.
 if (data_submitted() && is_enrolled($context, null, 'mod/choicegroup:choose') && confirm_sesskey()) {
     if ($choicegroup->multipleenrollmentspossible == 1) {
+        // Unchecked groups are removed below without going through choicegroup_user_submit_response():
+        // enforce the opening dates and the "allow update" setting for the whole submission first.
+        $viewurl = new moodle_url('/mod/choicegroup/view.php', ['id' => $cm->id]);
+        choicegroup_require_choice_editable($choicegroup, $USER->id, $viewurl);
+
         $numberofgroups = optional_param('number_of_groups', '', PARAM_INT);
         $enrollmentscount = 0;
 
-        if ($choicegroup->maxenrollments > 0) {
-            for ($i = 0; $i < $numberofgroups; $i++) {
-                $answervalue = optional_param('answer_' . $i, '', PARAM_INT);
-                if ($answervalue != '') {
-                    $enrollmentscount++;
-                }
+        for ($i = 0; $i < $numberofgroups; $i++) {
+            $answervalue = optional_param('answer_' . $i, '', PARAM_INT);
+            if ($answervalue != '') {
+                $enrollmentscount++;
             }
+        }
 
-            if ($enrollmentscount > $choicegroup->maxenrollments) {
+        if ($choicegroup->maxenrollments > 0 && $enrollmentscount > $choicegroup->maxenrollments) {
+            redirect(new moodle_url(
+                '/mod/choicegroup/view.php',
+                ['id' => $cm->id, 'notify' => 'mustchoosemax', 'sesskey' => sesskey()]
+            ));
+        }
+
+        if (!empty($choicegroup->minenrollments) && $choicegroup->minenrollments > 0) {
+            if ($enrollmentscount < $choicegroup->minenrollments) {
                 redirect(new moodle_url(
                     '/mod/choicegroup/view.php',
-                    ['id' => $cm->id, 'notify' => 'mustchoosemax', 'sesskey' => sesskey()]
+                    ['id' => $cm->id, 'notify' => 'mustchoosemin', 'sesskey' => sesskey()]
                 ));
             }
         }
 
+        $choicegroupids = choicegroup_get_option_groupids($choicegroup->id);
         for ($i = 0; $i < $numberofgroups; $i++) {
             $answervalue = optional_param('answer_' . $i, '', PARAM_INT);
             if ($answervalue != '') {
                 choicegroup_user_submit_response($answervalue, $choicegroup, $USER->id, $course, $cm);
             } else {
                 $answervaluegroupid = optional_param('answer_' . $i . '_groupid', '', PARAM_INT);
-                if (groups_is_member($answervaluegroupid, $USER->id)) {
+                // Only groups offered by this activity can be left from here.
+                if (in_array((int)$answervaluegroupid, $choicegroupids, true) && groups_is_member($answervaluegroupid, $USER->id)) {
                     $answervaluegroup = $DB->get_record('groups', ['id' => $answervaluegroupid], 'id,name', MUST_EXIST);
                     groups_remove_member($answervaluegroupid, $USER->id);
                     $event = \mod_choicegroup\event\choice_removed::create($eventparams);
@@ -141,14 +171,35 @@ if (data_submitted() && is_enrolled($context, null, 'mod/choicegroup:choose') &&
                 }
             }
         }
-    } else { // Multipleenrollmentspossible != 1.
+    } else {
+        // Multipleenrollmentspossible != 1.
         $timenow = time();
         if (has_capability('mod/choicegroup:deleteresponses', $context)) {
-            if ($action == 'delete') { // Some responses need to be deleted.
-                choicegroup_delete_responses($userids, $choicegroup, $cm, $course); // Delete responses.
+            if ($action == 'delete') {
+                // Some responses need to be deleted.
+                // The form posts user ids: map them to their memberships in this activity's groups only.
+                $grpsmemberids = [];
+                $userids = array_filter($userids);
+                $choicegroupids = choicegroup_get_option_groupids($choicegroup->id);
+                if (!empty($userids) && !empty($choicegroupids)) {
+                    [$usersql, $userparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'uid');
+                    [$grpsql, $grpparams] = $DB->get_in_or_equal($choicegroupids, SQL_PARAMS_NAMED, 'grpid');
+                    $grpsmemberids = $DB->get_fieldset_select(
+                        'groups_members',
+                        'id',
+                        "userid $usersql AND groupid $grpsql",
+                        $userparams + $grpparams
+                    );
+                }
+                choicegroup_delete_responses($grpsmemberids, $choicegroup, $cm, $course); // Delete responses.
                 redirect("view.php?id=$cm->id");
             }
         }
+
+        // The form hides the choice once made when updates are not allowed: enforce it server-side too
+        // (choicegroup_user_submit_response() only checks the dates).
+        $viewurl = new moodle_url('/mod/choicegroup/view.php', ['id' => $cm->id]);
+        choicegroup_require_choice_editable($choicegroup, $USER->id, $viewurl);
 
         $answer = optional_param('answer', '', PARAM_INT);
 
@@ -189,6 +240,8 @@ if ($notify && confirm_sesskey()) {
         echo $OUTPUT->notification(get_string('mustchooseone', 'choicegroup'), 'notifyproblem');
     } else if ($notify === 'mustchoosemax') {
         echo $OUTPUT->notification(get_string('mustchoosemax', 'choicegroup', $choicegroup->maxenrollments), 'notifyproblem');
+    } else if ($notify === 'mustchoosemin') {
+        echo $OUTPUT->notification(get_string('mustchoosemin', 'choicegroup', $choicegroup->minenrollments), 'notifyproblem');
     }
 }
 
@@ -224,6 +277,32 @@ echo '<div class="clearer"></div>';
 if ($choicegroup->intro) {
     if ($CFG->branch < 400) {
         echo $OUTPUT->box(format_module_intro('choicegroup', $choicegroup, $cm->id), 'generalbox', 'intro');
+    }
+}
+
+// Show enrollment conditions box above "Your selection" when multiple enrollments have min/max configured.
+if ($choicegroup->multipleenrollmentspossible == 1) {
+    $ecmin = (int)($choicegroup->minenrollments ?? 0);
+    $ecmax = (int)($choicegroup->maxenrollments ?? 0);
+    $enrollmentinfomsg = '';
+    if ($ecmin > 0 && $ecmax > 0 && $ecmin === $ecmax) {
+        $enrollmentinfomsg = get_string('enrollmentlimit_exact', 'choicegroup', $ecmin);
+    } else if ($ecmin > 0 && $ecmax > 0) {
+        $eca = new stdClass();
+        $eca->min = $ecmin;
+        $eca->max = $ecmax;
+        $enrollmentinfomsg = get_string('enrollmentlimit_range', 'choicegroup', $eca);
+    } else if ($ecmin > 0) {
+        $enrollmentinfomsg = get_string('enrollmentlimit_min', 'choicegroup', $ecmin);
+    } else if ($ecmax > 0) {
+        $enrollmentinfomsg = get_string('enrollmentlimit_max', 'choicegroup', $ecmax);
+    }
+    if ($enrollmentinfomsg) {
+        echo $OUTPUT->box(
+            html_writer::tag('strong', get_string('enrollmentconditions', 'choicegroup') . ': ') . $enrollmentinfomsg,
+            'generalbox',
+            'choicegroup-enrollment-conditions'
+        );
     }
 }
 
