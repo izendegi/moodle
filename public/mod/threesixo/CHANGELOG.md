@@ -15,6 +15,22 @@ The maintenance branches document their own series only:
 Each release starts with a one-line summary, which is also used as the title of its GitHub release. The format
 is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [v5.1.3] - 2026-12-05
+
+Stricter checks on who can change and see feedback, and fixes to which answers the report counts.
+
+### Fixed
+
+- The feedback report and its download only count the answers of respondents who have finalised their feedback.
+  Saved but unfinalised answers were counted in the averages and listed among the comments as soon as anyone in the
+  activity had finalised theirs, and in anonymous activities those comments carried the respondent's name.
+- The feedback report no longer names respondents in an anonymous activity, including for answers finalised before
+  the activity was made anonymous.
+- Feedback can only be given while the activity is open. Declined feedback, and finalised feedback in an anonymous
+  activity, can no longer be changed.
+- The privacy data export of the feedback someone has received now matches what the feedback report shows.
+- Stricter checks on the actions that manage the activity and on the data it provides.
+
 ## [v5.1.2] - 2026-10-17
 
 Questionnaire colours from the theme, and fixes for the report read-out, backups and how saved answers load.
