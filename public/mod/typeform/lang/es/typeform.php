@@ -24,6 +24,7 @@
 
 $string['activititmodaltitle'] = 'Typeform activity';
 $string['activitymodaltitle'] = 'Actividad Typeform';
+$string['clicktoreload'] = 'Recargar encuesta';
 $string['loadingforms'] = 'Cargando formularios...';
 $string['modulename'] = 'Encuesta Typeform';
 $string['modulename_help'] = 'El módulo de actividad Typeform permite incrustar encuestas de Typeform en tu curso de Moodle. Los estudiantes pueden completar las encuestas directamente dentro de Moodle, y la finalización se registra automáticamente.';
@@ -32,6 +33,7 @@ $string['name'] = 'Nombre';
 $string['name_help'] = 'Pon nombre a la actividad.';
 $string['pluginadministration'] = 'Administración de Typeform';
 $string['pluginname'] = 'Typeform';
+$string['reloadpage'] = 'Para que vuelva a salir la encuesta recargue la página o pulse el siguiente enlace: ';
 
 // Configuración
 $string['typeformsettings'] = 'Configuración de Typeform';
@@ -39,6 +41,12 @@ $string['selecttypeform'] = 'Seleccionar encuesta Typeform';
 $string['selecttypeform_help'] = 'Selecciona una encuesta de Typeform desde tu cuenta de Typeform. Solo se mostrarán formularios de workspaces autorizados.';
 $string['includestudentcode'] = 'Incluir Student Code anónimo';
 $string['includestudentcode_help'] = 'El parámetro student_code se anonimiza siempre (se cifra mediante hash) antes de enviarse a Typeform. Si está marcado, ese student_code anónimo se incluye en la URL del formulario; si no está marcado, no se envía. Desmarcado por defecto.';
+$string['hiddenfields'] = 'Campos ocultos';
+$string['hiddenfields_help'] = 'Los campos ocultos los declara la propia encuesta en Typeform. Los valores que escribas aquí se envían a Typeform con cada respuesta de esta actividad, de manera que una misma encuesta se puede reutilizar en varias actividades y distinguir después sus respuestas. Solo están disponibles en los planes de pago de Typeform, donde también pueden aparecer como «parámetros URL».';
+$string['hiddenfieldsdesc'] = 'Una casilla por cada campo oculto de la encuesta seleccionada. Los campos que se dejen vacíos no se envían.';
+$string['nohiddenfields'] = 'La encuesta seleccionada no tiene campos ocultos.';
+$string['hiddenfieldsnoform'] = 'Elige una encuesta para ver sus campos ocultos.';
+$string['errorloadinghiddenfields'] = 'No se han podido cargar desde Typeform los campos ocultos de la encuesta. Inténtalo de nuevo más tarde.';
 $string['apitoken'] = 'Token de API de Typeform';
 $string['apitoken_desc'] = 'Introduce tu token de API de Typeform. Puedes obtenerlo desde la configuración de tu cuenta de Typeform.';
 $string['allowedworkspaces'] = 'Workspaces permitidos';
@@ -65,6 +73,8 @@ $string['privacy:metadata:course_modules_completion:completionstate'] = 'Si la a
 $string['privacy:metadata:course_modules_completion:timemodified'] = 'El momento en que se completó la actividad Typeform';
 $string['privacy:metadata:typeform'] = 'Para integrarse con Typeform, los datos del usuario deben intercambiarse con ese servicio.';
 $string['privacy:metadata:typeform:userid'] = 'El ID de usuario se envía desde Moodle para permitirte acceder a tus datos en Typeform';
+$string['privacy:metadata:typeform:student_code'] = 'El código de estudiante anónimo (un hash del ID de usuario), que solo se envía si la actividad está configurada para incluirlo.';
+$string['privacy:metadata:typeform:hiddenfields'] = 'Los valores configurados en los campos ocultos de la actividad, que pueden describir el curso, el módulo o el profesorado.';
 
 // Capacidades
 $string['typeform:view'] = 'Ver Typeform';

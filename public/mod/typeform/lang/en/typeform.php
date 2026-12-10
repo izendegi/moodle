@@ -23,7 +23,7 @@
  */
 
 $string['activitymodaltitle'] = 'Typeform activity';
-$string['clicktoreload'] = 'Recargar página';
+$string['clicktoreload'] = 'Reload survey';
 $string['loadingforms'] = 'Loading forms...';
 $string['modulename'] = 'Typeform Survey';
 $string['modulename_help'] = 'The Typeform activity module allows you to embed Typeform surveys into your Moodle course. Students can complete surveys directly within Moodle, and completion is automatically tracked.';
@@ -32,7 +32,7 @@ $string['name'] = 'Name';
 $string['name_help'] = 'Insert a name for the module activity';
 $string['pluginadministration'] = 'Typeform administration';
 $string['pluginname'] = 'Typeform';
-$string['reloadpage'] = 'Para que vuelva a salir la modal recargue la página o pulse el siguiente enlace: ';
+$string['reloadpage'] = 'To show the survey again, reload the page or click the following link: ';
 
 // Settings
 $string['typeformsettings'] = 'Typeform Settings';
@@ -40,6 +40,12 @@ $string['selecttypeform'] = 'Select Typeform';
 $string['selecttypeform_help'] = 'Select a Typeform survey from your Typeform account. Only forms from authorized workspaces will be shown.';
 $string['includestudentcode'] = 'Include anonymous Student Code';
 $string['includestudentcode_help'] = 'The student_code parameter is always anonymised (hashed) before being sent to Typeform. If enabled, this anonymised student_code is included in the form URL; if disabled, it is not sent at all. Disabled by default.';
+$string['hiddenfields'] = 'Hidden fields';
+$string['hiddenfields_help'] = 'Hidden fields are declared in the survey itself, in Typeform. The values entered here are sent to Typeform with every response of this activity, so the same survey can be reused in several activities and its responses told apart. They are only available on paid Typeform plans, where they may also be called "URL parameters".';
+$string['hiddenfieldsdesc'] = 'One box per hidden field of the selected survey. Fields left blank are not sent.';
+$string['nohiddenfields'] = 'The selected survey has no hidden fields.';
+$string['hiddenfieldsnoform'] = 'Choose a survey to see its hidden fields.';
+$string['errorloadinghiddenfields'] = 'The hidden fields of the survey could not be loaded from Typeform. Try again later.';
 $string['apitoken'] = 'Typeform API Token';
 $string['apitoken_desc'] = 'Enter your Typeform API token. You can obtain this from your Typeform account settings.';
 $string['allowedworkspaces'] = 'Allowed Workspaces';
@@ -66,6 +72,8 @@ $string['privacy:metadata:course_modules_completion:completionstate'] = 'Whether
 $string['privacy:metadata:course_modules_completion:timemodified'] = 'The time when the Typeform activity was completed';
 $string['privacy:metadata:typeform'] = 'In order to integrate with Typeform, user data needs to be exchanged with that service.';
 $string['privacy:metadata:typeform:userid'] = 'The user ID is sent from Moodle to allow you to access your data on Typeform';
+$string['privacy:metadata:typeform:student_code'] = 'The anonymised student code (a hash of the user ID), sent only when the activity is set to include it.';
+$string['privacy:metadata:typeform:hiddenfields'] = 'The values configured for the hidden fields of the activity, which may describe the course, the module or the teaching staff.';
 
 // Capabilities
 $string['typeform:view'] = 'View Typeform';

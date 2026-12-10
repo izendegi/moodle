@@ -396,4 +396,58 @@ class mod_typeform_external extends \core_external\external_api
             ),
         ]);
     }
+
+    /**
+     * Returns description of get_form_hidden_fields parameters
+     * @return external_function_parameters
+     */
+    public static function get_form_hidden_fields_parameters() {
+        return new external_function_parameters([
+            'formid' => new external_value(PARAM_ALPHANUM, 'Typeform form ID'),
+            'courseid' => new external_value(PARAM_INT, 'Course where the activity is being configured'),
+        ]);
+    }
+
+    /**
+     * Get the hidden fields of a survey that get a box in the activity settings
+     *
+     * @param string $formid
+     * @param int $courseid
+     * @return array
+     * @throws \coding_exception
+     * @throws \dml_exception
+     * @throws \invalid_parameter_exception
+     * @throws \required_capability_exception
+     * @throws \restricted_context_exception
+     */
+    public static function get_form_hidden_fields(string $formid, int $courseid) {
+        $params = self::validate_parameters(
+            self::get_form_hidden_fields_parameters(),
+            ['formid' => $formid, 'courseid' => $courseid]
+        );
+
+        $context = \context_course::instance($params['courseid']);
+        self::validate_context($context);
+        require_capability('mod/typeform:addinstance', $context);
+
+        $fields = hidden_fields::get_survey_fields($params['formid']);
+
+        return [
+            'success' => $fields !== null,
+            'fields' => $fields ?? [],
+        ];
+    }
+
+    /**
+     * Returns description of get_form_hidden_fields result value
+     * @return \external_description
+     */
+    public static function get_form_hidden_fields_returns() {
+        return new external_single_structure([
+            'success' => new external_value(PARAM_BOOL, 'Whether Typeform answered'),
+            'fields' => new external_multiple_structure(
+                new external_value(PARAM_ALPHANUMEXT, 'Hidden field name')
+            ),
+        ]);
+    }
 }
