@@ -23,6 +23,7 @@
  */
 
 $string['activitymodaltitle'] = 'Activitat de Typeform';
+$string['clicktoreload'] = 'Recarrega l\'enquesta';
 $string['loadingforms'] = 'Carregant formularis...';
 $string['modulename'] = 'Enquesta Typeform';
 $string['modulename_help'] = 'El mòdul d\'activitat Typeform permet incrustar enquestes de Typeform al teu curs de Moodle. Els estudiants poden completar les enquestes directament dins de Moodle, i la finalització es registra automàticament.';
@@ -31,6 +32,7 @@ $string['name'] = 'Nom';
 $string['name_help'] = 'Poseu nom a l\'activitat.';
 $string['pluginadministration'] = 'Administració de Typeform';
 $string['pluginname'] = 'Typeform';
+$string['reloadpage'] = 'Perquè torni a sortir l\'enquesta, recarregueu la pàgina o feu clic a l\'enllaç següent: ';
 
 // Configuració
 $string['typeformsettings'] = 'Configuració de Typeform';
@@ -38,6 +40,12 @@ $string['selecttypeform'] = 'Seleccionar enquesta Typeform';
 $string['selecttypeform_help'] = 'Selecciona una enquesta de Typeform des del teu compte de Typeform. Només es mostraran formularis de workspaces autoritzats.';
 $string['includestudentcode'] = 'Incloure Student Code anònim';
 $string['includestudentcode_help'] = 'El paràmetre student_code sempre s\'anonimitza (es xifra mitjançant hash) abans d\'enviar-se a Typeform. Si està marcat, aquest student_code anònim s\'inclou a l\'URL del formulari; si no està marcat, no s\'envia. Desmarcat per defecte.';
+$string['hiddenfields'] = 'Camps ocults';
+$string['hiddenfields_help'] = 'Els camps ocults els declara la mateixa enquesta a Typeform. Els valors que escriguis aquí s\'envien a Typeform amb cada resposta d\'aquesta activitat, de manera que una mateixa enquesta es pot reutilitzar en diverses activitats i després distingir-ne les respostes. Només estan disponibles als plans de pagament de Typeform, on també poden aparèixer com a «paràmetres URL».';
+$string['hiddenfieldsdesc'] = 'Una casella per cada camp ocult de l\'enquesta seleccionada. Els camps que es deixin buits no s\'envien.';
+$string['nohiddenfields'] = 'L\'enquesta seleccionada no té camps ocults.';
+$string['hiddenfieldsnoform'] = 'Tria una enquesta per veure\'n els camps ocults.';
+$string['errorloadinghiddenfields'] = 'No s\'han pogut carregar des de Typeform els camps ocults de l\'enquesta. Torna-ho a provar més tard.';
 $string['apitoken'] = 'Token d\'API de Typeform';
 $string['apitoken_desc'] = 'Introdueix el teu token d\'API de Typeform. Pots obtenir-lo des de la configuració del teu compte de Typeform.';
 $string['allowedworkspaces'] = 'Workspaces permesos';
@@ -64,6 +72,8 @@ $string['privacy:metadata:course_modules_completion:completionstate'] = 'Si l\'a
 $string['privacy:metadata:course_modules_completion:timemodified'] = 'El moment en què es va completar l\'activitat Typeform';
 $string['privacy:metadata:typeform'] = 'Per integrar-se amb Typeform, les dades de l\'usuari s\'han d\'intercanviar amb aquest servei.';
 $string['privacy:metadata:typeform:userid'] = 'L\'ID d\'usuari s\'envia des de Moodle per permetre\'t accedir a les teves dades a Typeform';
+$string['privacy:metadata:typeform:student_code'] = 'El codi d\'estudiant anònim (un hash de l\'ID d\'usuari), que només s\'envia si l\'activitat està configurada per incloure\'l.';
+$string['privacy:metadata:typeform:hiddenfields'] = 'Els valors configurats als camps ocults de l\'activitat, que poden descriure el curs, el mòdul o el professorat.';
 
 // Capacitats
 $string['typeform:view'] = 'Veure Typeform';

@@ -66,6 +66,14 @@ class provider implements
         // La tabla {typeform} suele ser configuración de actividad, normalmente no es "personal data".
         // Si en tu caso el intro o name pueden contener datos personales, podrías documentarlo, pero por defecto no.
 
+        // Typeform es un servicio externo: la actividad le envía datos al incrustar la encuesta.
+        // Los campos ocultos los escribe el profesorado y pueden llevar datos de personas
+        // (nombres de profesorado, por ejemplo), así que se declaran aquí.
+        $collection->add_external_location_link('typeform', [
+                'student_code' => 'privacy:metadata:typeform:student_code',
+                'hiddenfields' => 'privacy:metadata:typeform:hiddenfields',
+        ], 'privacy:metadata:typeform');
+
         return $collection;
     }
 
