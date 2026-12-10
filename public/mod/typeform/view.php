@@ -88,21 +88,28 @@ $PAGE->requires->js_call_amd('mod_typeform/embed', 'init', [
         'cmid' => $cm->id,
         'includestudentcode' => $includestudentcode,
         'alreadycompleted' => $alreadycompleted,
+        'reloadonsubmit' => $completion->is_enabled($cm) == COMPLETION_TRACKING_AUTOMATIC
+            && !empty($typeform->completionsubmit),
         'typeformjslink' => $typeformjslink,
         'typeformdomain' => $typeformdomain,
         'studentCode' => hash('sha256', $USER->id),
+        'hiddenfields' => \mod_typeform\hidden_fields::decode($typeform->hiddenfields),
     ],
 ]);
 
 // Container for the embedded form
 echo html_writer::start_div('typeform-container', ['id' => 'typeform-embed-container']);
 echo html_writer::end_div();
-$content = get_string('reloadpage', 'mod_typeform');
-$content .= html_writer::link($url, get_string('clicktoreload', 'mod_typeform'));
-echo html_writer::tag('div', $content, ['class' => 'mt-5']);
+// A completed survey never opens again, so the way back to it is only offered while it can.
+if (!$alreadycompleted) {
+    $content = get_string('reloadpage', 'mod_typeform');
+    $content .= html_writer::link($url, get_string('clicktoreload', 'mod_typeform'));
+    // Info notice without a close button: it is the only way back to the survey, so it must stay in view.
+    echo html_writer::div($OUTPUT->notification($content, \core\output\notification::NOTIFY_INFO, false), 'mt-5');
+}
 
 // Completion message (hidden by default, shown via JS)
-echo html_writer::start_div('typeform-completion-message', ['id' => 'typeform-completion-message', 'style' => 'display: none;']);
+echo html_writer::start_div('typeform-completion-message mt-3', ['id' => 'typeform-completion-message', 'style' => 'display: none;']);
 echo $OUTPUT->notification(get_string('formcompleted', 'typeform'), 'notifysuccess');
 echo html_writer::end_div();
 

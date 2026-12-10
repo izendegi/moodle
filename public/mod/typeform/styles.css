@@ -2,3 +2,39 @@
     width: 100%;
     min-height: 800px;
 }
+
+/* Hidden fields of the survey: indented and bulleted, apart from the rest of the settings. */
+/* Margin on the label, not padding on the column: the theme already pads the column and must keep it. */
+#typeform-hiddenfields .fitem .col-form-label label {
+    position: relative;
+    margin-left: 2rem;
+}
+
+/* The bullet sits in the margin, out of the text: a long name never leaves it alone on a line. */
+#typeform-hiddenfields .fitem .col-form-label label::before {
+    content: "\2022";
+    position: absolute;
+    left: -1rem;
+}
+
+/*
+ * Field names come from the survey and are never broken: the label column grows with a long
+ * name and pushes its box to the right, rather than splitting the name over two lines.
+ */
+@media (min-width: 768px) {
+    #typeform-hiddenfields .fitem > .col-form-label {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 25%;
+    }
+
+    #typeform-hiddenfields .fitem > .col-form-label label {
+        white-space: nowrap;
+    }
+
+    #typeform-hiddenfields .fitem > .felement {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+}

@@ -23,6 +23,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use mod_typeform\hidden_fields;
 use mod_typeform\typeform_api;
 
 defined('MOODLE_INTERNAL') || die;
@@ -124,6 +125,7 @@ class mod_typeform_mod_form extends moodleform_mod {
             $PAGE->requires->js_call_amd('mod_typeform/form_handler', 'init', [
                     'typeformid' => 'id_typeformid_select',
                     'workspaceid' => 'id_workspaceid_select',
+                    'courseid' => $this->_course->id,
             ]);
 
             // Hidden field to store typeform title.
@@ -136,6 +138,9 @@ class mod_typeform_mod_form extends moodleform_mod {
             $mform->addElement('advcheckbox', 'includestudentcode', get_string('includestudentcode', 'typeform'));
             $mform->addHelpButton('includestudentcode', 'includestudentcode', 'typeform');
             $mform->setDefault('includestudentcode', 0);
+
+            // Hidden fields of the chosen survey: one box per field.
+            $this->add_hidden_fields_elements();
         }
 
         // -------------------------------------------------------
@@ -143,6 +148,93 @@ class mod_typeform_mod_form extends moodleform_mod {
 
         // -------------------------------------------------------
         $this->add_action_buttons();
+    }
+
+    /**
+     * Add one text box per hidden field of the chosen survey.
+     *
+     * The field names belong to the survey, so they are asked to Typeform. A field added there
+     * later shows up empty, and one removed there is no longer offered, so the next save drops
+     * its value. form_handler.js swaps the boxes when another survey is chosen.
+     *
+     * @return void
+     * @throws coding_exception
+     * @throws dml_exception
+     */
+    private function add_hidden_fields_elements(): void {
+        $mform = $this->_form;
+
+        // On submit the survey is the one chosen in the page, which the JS keeps in the hidden
+        // typeformid; otherwise it is the one the activity already has. The boxes must match the
+        // survey being submitted, or the values typed for a newly chosen one would be lost.
+        $formid = $this->optional_param('typeformid', '', PARAM_ALPHANUM);
+        if ($formid === '' && !empty($this->current->typeformid)) {
+            $formid = clean_param($this->current->typeformid, PARAM_ALPHANUM);
+        }
+
+        $fieldnames = [];
+        if ($formid !== '') {
+            $fieldnames = hidden_fields::get_survey_fields($formid);
+            if ($fieldnames === null) {
+                // Typeform did not answer: keep the stored fields so that saving does not wipe them.
+                $stored = $this->current->hiddenfields ?? null;
+                $fieldnames = array_keys(hidden_fields::decode(is_string($stored) ? $stored : null));
+            }
+        }
+
+        if ($formid === '') {
+            $info = get_string('hiddenfieldsnoform', 'typeform');
+        } else if (empty($fieldnames)) {
+            $info = get_string('nohiddenfields', 'typeform');
+        } else {
+            $info = get_string('hiddenfieldsdesc', 'typeform');
+        }
+        $mform->addElement(
+            'static',
+            'hiddenfieldsinfo',
+            get_string('hiddenfields', 'typeform'),
+            html_writer::span($info, '', ['id' => 'typeform-hiddenfields-info'])
+        );
+        $mform->addHelpButton('hiddenfieldsinfo', 'hiddenfields', 'typeform');
+
+        $mform->addElement('html', '<div id="typeform-hiddenfields">');
+        foreach ($fieldnames as $fieldname) {
+            $elementname = 'hiddenfields[' . $fieldname . ']';
+            $mform->addElement('text', $elementname, $fieldname, ['size' => '48']);
+            $mform->setType($elementname, PARAM_TEXT);
+        }
+        $mform->addElement('html', '</div>');
+    }
+
+    /**
+     * Expand the stored JSON so each hidden field box shows its own value.
+     *
+     * @param array $defaultvalues
+     * @return void
+     */
+    public function data_preprocessing(&$defaultvalues) {
+        parent::data_preprocessing($defaultvalues);
+
+        if (isset($defaultvalues['hiddenfields'])) {
+            $defaultvalues['hiddenfields'] = hidden_fields::decode($defaultvalues['hiddenfields']);
+        }
+    }
+
+    /**
+     * Serialise the hidden field boxes before the instance is saved.
+     *
+     * @return object|null
+     */
+    public function get_data() {
+        $data = parent::get_data();
+
+        if ($data === null) {
+            return $data;
+        }
+
+        $data->hiddenfields = hidden_fields::encode((array) ($data->hiddenfields ?? []));
+
+        return $data;
     }
 
     /**

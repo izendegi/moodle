@@ -314,6 +314,30 @@ class typeform_api {
     }
 
     /**
+     * Get the hidden field names a form declares.
+     *
+     * get_form() is left untouched on purpose: it is public API and trims the response to id and
+     * title.
+     *
+     * @param string $formid Form ID
+     * @return array|false List of field names, or false on error
+     * @throws \dml_exception
+     */
+    public static function get_form_hidden_fields($formid) {
+        $response = self::api_request('forms/' . rawurlencode($formid));
+
+        if (!$response) {
+            return false;
+        }
+
+        if (empty($response['hidden']) || !is_array($response['hidden'])) {
+            return [];
+        }
+
+        return array_values(array_filter($response['hidden'], 'is_string'));
+    }
+
+    /**
      * Test API connection
      *
      * @return bool True if connection successful

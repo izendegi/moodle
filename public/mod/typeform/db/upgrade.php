@@ -113,5 +113,25 @@ function xmldb_typeform_upgrade($oldversion) {
         }
         upgrade_mod_savepoint(true, 2026061800, 'typeform');
     }
+    if ($oldversion < 2026111700) {
+        // Define field hiddenfields to be added to typeform. It stores a JSON object with the
+        // values configured for the hidden fields of the chosen survey. Existing activities keep
+        // it empty and behave exactly as before.
+        $table = new xmldb_table('typeform');
+        $field = new xmldb_field(
+            'hiddenfields',
+            XMLDB_TYPE_TEXT,
+            null,
+            null,
+            null,
+            null,
+            null,
+            'includestudentcode'
+        );
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_mod_savepoint(true, 2026111700, 'typeform');
+    }
     return true;
 }

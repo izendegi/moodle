@@ -23,6 +23,7 @@
  */
 
 $string['activitymodaltitle'] = 'Typeform jarduera';
+$string['clicktoreload'] = 'Kargatu berriro inkesta';
 $string['loadingforms'] = 'Formularioak kargatzen...';
 $string['modulename'] = 'Typeform Inkesta';
 $string['modulename_help'] = 'Typeform jarduera moduluak Typeform inkestak Moodle ikastaroan txertatzea ahalbidetzen du. Ikasleek inkestak zuzenean Moodlen osatu ditzakete, eta osaketa automatikoki erregistratzen da.';
@@ -31,6 +32,7 @@ $string['name'] = 'Izena';
 $string['name_help'] = 'Idatzi jarduera-moduluaren izena';
 $string['pluginadministration'] = 'Typeform kudeaketa';
 $string['pluginname'] = 'Typeform';
+$string['reloadpage'] = 'Inkesta berriro agertu dadin, kargatu berriro orria edo sakatu esteka hau: ';
 
 // Konfigurazioa
 $string['typeformsettings'] = 'Typeform Ezarpenak';
@@ -39,6 +41,12 @@ $string['selecttypeform_help'] = 'Aukeratu Typeform inkesta bat zure Typeform ko
 $string['includestudentcode'] = 'Sartu Student Code anonimoa';
 $string['includestudentcode_help'] = 'student_code parametroa beti anonimizatzen da (hash bidez zifratzen da) Typeform-era bidali aurretik. Markatuta badago, anonimizatutako student_code hori formularioaren URLan sartzen da; markatuta ez badago, ez da bidaltzen. Modu lehenetsian markatu gabe dago.';
 $string['apitoken'] = 'Typeform APIaren Tokena';
+$string['hiddenfields'] = 'Ezkutuko eremuak';
+$string['hiddenfields_help'] = 'Ezkutuko eremuak inkestak berak deklaratzen ditu Typeform-en. Hemen idazten dituzun balioak Typeform-era bidaltzen dira jarduera honen erantzun bakoitzarekin; horrela, inkesta bera hainbat jardueratan erabil daiteke eta gero erantzunak bereizi. Typeform-en ordainpeko planetan baino ez daude erabilgarri, eta «URL parametroak» izenarekin ere ager daitezke.';
+$string['hiddenfieldsdesc'] = 'Lauki bat hautatutako inkestaren ezkutuko eremu bakoitzeko. Hutsik uzten diren eremuak ez dira bidaltzen.';
+$string['nohiddenfields'] = 'Hautatutako inkestak ez du ezkutuko eremurik.';
+$string['hiddenfieldsnoform'] = 'Hautatu inkesta bat haren ezkutuko eremuak ikusteko.';
+$string['errorloadinghiddenfields'] = 'Ezin izan dira inkestaren ezkutuko eremuak Typeform-etik kargatu. Saiatu berriro geroago.';
 $string['apitoken_desc'] = 'Idatzi zure Typeform APIaren tokena. Informazio hau zure Typeform kontuaren ezarpenetatik lortu dezakezu.';
 $string['allowedworkspaces'] = 'Baimendutako lan-eremuak';
 $string['allowedworkspaces_desc'] = 'Zehaztu itzazu erabili daitezkeen lan-eremuen IDak komaz banatutako zerrenda batean. Utzi hutsik ezazu lan-eremu guztiak baimendu nahi badituzu.';
@@ -64,6 +72,8 @@ $string['privacy:metadata:course_modules_completion:completionstate'] = 'Typefor
 $string['privacy:metadata:course_modules_completion:timemodified'] = 'Typeform jarduera osatu zeneko unea';
 $string['privacy:metadata:typeform'] = 'Typeform-ekin integratzeko, erabiltzaile datuak zerbitzu horrekin trukatu behar dira.';
 $string['privacy:metadata:typeform:userid'] = 'Erabiltzaile IDa Moodletik bidaltzen da zure datuetara Typeform-en sartzeko aukera emateko';
+$string['privacy:metadata:typeform:student_code'] = 'Ikaslearen kode anonimoa (erabiltzaile ID-aren hash bat), jarduera hori sartzeko konfiguratuta badago baino ez da bidaltzen.';
+$string['privacy:metadata:typeform:hiddenfields'] = 'Jardueraren ezkutuko eremuetan konfiguratutako balioak, ikastaroa, modulua edo irakasleak deskriba ditzaketenak.';
 
 // Gaitasunak
 $string['typeform:view'] = 'Ikusi Typeform';
