@@ -64,4 +64,13 @@ $functions = [
         'capabilities'  => 'mod/typeform:view',
         'ajax'          => true,
     ],
+    'mod_typeform_get_form_hidden_fields' => [
+        'classname'     => mod_typeform_external::class,
+        'classpath'   => 'mod/typeform/classes/external.php',
+        'methodname'    => 'get_form_hidden_fields',
+        'description'   => 'Get the hidden fields of a Typeform survey that can be given a value in the activity',
+        'type'          => 'read',
+        'capabilities'  => 'mod/typeform:addinstance',
+        'ajax'          => true,
+    ],
 ];

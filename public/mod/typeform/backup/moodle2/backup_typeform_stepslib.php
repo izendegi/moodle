@@ -57,6 +57,7 @@ class backup_typeform_activity_structure_step extends backup_activity_structure_
                     'workspaceid',
                     'typeformtitle',
                     'includestudentcode',
+                    'hiddenfields',
                     'completionsubmit',
                     'timemodified',
             ]
