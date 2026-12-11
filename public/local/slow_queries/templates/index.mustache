@@ -21,7 +21,8 @@
     {
         "search": "SELECT",
         "minexec": "0.200",
-        "tablehtml": "<table class='generaltable'>...</table>"
+        "tablefilters": "{\"jointype\":2,\"filters\":[]}",
+        "tablesort": "[{\"sortby\":\"avgtime\",\"sortorder\":3}]"
     }
 }}
 
@@ -30,17 +31,17 @@
         <div class="fw-semibold">{{#str}}filter_title, local_slow_queries{{/str}}</div>
     </div>
     <div class="card-body">
-        <form method="get" class="row gap-2 align-items-end">
+        <form method="get" class="row gap-2 align-items-end" data-region="slow-queries-filters">
             <div class="col-12 col-lg-5">
                 <label class="form-label mb-1">{{#str}}filter_search, local_slow_queries{{/str}}</label>
                 <input type="text" class="form-control" name="search"
-                       value="{{{search}}}"
+                       value="{{search}}"
                        placeholder="{{#str}}filter_search_ph, local_slow_queries{{/str}}">
             </div>
 
             <div class="col-6 col-lg-2">
                 <label class="form-label mb-1 text-nowrap">{{#str}}filter_minexec, local_slow_queries{{/str}}</label>
-                <input type="number" step="0.001" min="0" class="form-control" name="minexec" value="{{{minexec}}}">
+                <input type="number" step="0.001" min="0" class="form-control" name="minexec" value="{{minexec}}">
             </div>
 
             <div class="col-12 col-lg-1 d-flex gap-2">
@@ -48,5 +49,26 @@
                     {{#str}}filter_apply, local_slow_queries{{/str}}</button>
             </div>
         </form>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="table-dynamic position-relative"
+         data-region="core_table/dynamic"
+         data-table-handler="home_table"
+         data-table-component="local_slow_queries"
+         data-table-uniqueid="local_slow_queries_home"
+         data-table-filters="{{tablefilters}}"
+         data-table-sort-data="{{tablesort}}"
+         data-table-first-initial=""
+         data-table-last-initial=""
+         data-table-page-number="1"
+         data-table-page-size="30"
+         data-table-default-per-page="30"
+         data-table-hidden-columns="[]"
+         data-table-total-rows="0">
+        <div class="p-4 text-center" role="status">
+            {{#str}}loading, core{{/str}}
+        </div>
     </div>
 </div>

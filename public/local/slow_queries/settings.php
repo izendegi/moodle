@@ -27,5 +27,5 @@ defined('MOODLE_INTERNAL') || die;
 if ($hassiteconfig) {
     $pluginname = get_string('pluginname', 'local_slow_queries');
     $externalpage = new admin_externalpage('localslowqueries', $pluginname, "{$CFG->wwwroot}/local/slow_queries/");
-    $ADMIN->add('reports', $externalpage);
+    $ADMIN->add("localplugins", $externalpage);
 }

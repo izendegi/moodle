@@ -70,6 +70,18 @@ class queries_repository {
     public function count_grouped_filtered(string $search, float $minexec): int {
         global $DB;
 
+        [$sql, $params] = $this->get_count_grouped_sql($search, $minexec);
+        return $DB->count_records_sql($sql, $params);
+    }
+
+    /**
+     * Build the lightweight count query for grouped table pagination.
+     *
+     * @param string $search SQL search string.
+     * @param float $minexec Minimum exec time.
+     * @return array SQL and parameters.
+     */
+    public function get_count_grouped_sql(string $search, float $minexec): array {
         [$where, $params] = $this->build_where($search, $minexec);
 
         $sql = "
@@ -80,7 +92,7 @@ class queries_repository {
                      WHERE {$where}
                   GROUP BY sqltext
                    ) x";
-        return $DB->count_records_sql($sql, $params);
+        return [$sql, $params];
     }
 
     /**

@@ -65,6 +65,11 @@
         background-image: linear-gradient(to right, rgba(0, 0, 0, .06) 1px, transparent 1px);
         background-size: calc(100% / 24) 100%;
         background-repeat: repeat;
+        &:hover,
+        &:focus-within {
+            overflow: visible;
+            z-index: 2;
+        }
         .lsq-timeline-seg {
             position: absolute;
             top: 3px;
@@ -74,8 +79,25 @@
             background: rgba(13, 110, 253, .45);
             // border: 1px solid #0b0b0b;
             min-width: 5px;
-            &:hover {
+            cursor: help;
+            &:hover,
+            &:focus-visible {
                 background: rgba(13, 110, 253, .6);
+                z-index: 1;
+                &::after {
+                    content: attr(data-tooltip);
+                    position: absolute;
+                    right: 0;
+                    bottom: calc(100% + 5px);
+                    padding: .3rem .6rem;
+                    border-radius: .25rem;
+                    background: #212529;
+                    color: #fff;
+                    font-size: .875rem;
+                    line-height: 1.5;
+                    white-space: nowrap;
+                    pointer-events: none;
+                }
             }
         }
     }

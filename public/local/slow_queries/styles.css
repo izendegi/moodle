@@ -67,6 +67,10 @@
   background-size: calc(100% / 24) 100%;
   background-repeat: repeat;
 }
+.local-slow-queries .lsq-timeline-grid:hover, .local-slow-queries .lsq-timeline-grid:focus-within {
+  overflow: visible;
+  z-index: 2;
+}
 .local-slow-queries .lsq-timeline-grid .lsq-timeline-seg {
   position: absolute;
   top: 3px;
@@ -75,9 +79,25 @@
   text-decoration: none;
   background: rgba(13, 110, 253, 0.45);
   min-width: 5px;
+  cursor: help;
 }
-.local-slow-queries .lsq-timeline-grid .lsq-timeline-seg:hover {
+.local-slow-queries .lsq-timeline-grid .lsq-timeline-seg:hover, .local-slow-queries .lsq-timeline-grid .lsq-timeline-seg:focus-visible {
   background: rgba(13, 110, 253, 0.6);
+  z-index: 1;
+}
+.local-slow-queries .lsq-timeline-grid .lsq-timeline-seg:hover::after, .local-slow-queries .lsq-timeline-grid .lsq-timeline-seg:focus-visible::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 5px);
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.25rem;
+  background: #212529;
+  color: #fff;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* Optional MCP integration notice: shown only to site administrators. */

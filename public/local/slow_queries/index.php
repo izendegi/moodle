@@ -27,8 +27,7 @@ require_once("{$CFG->libdir}/tablelib.php");
 require_once("{$CFG->libdir}/adminlib.php");
 
 use local_slow_queries\check\dboptions;
-use local_slow_queries\repository\queries_repository;
-use local_slow_queries\table\home_table;
+use local_slow_queries\table\home_table_filterset;
 
 admin_externalpage_setup("localslowqueries", "", null, "", ["pagelayout" => "report"]);
 
@@ -39,7 +38,14 @@ $PAGE->set_title(get_string("index_title", "local_slow_queries"));
 $PAGE->set_heading(get_string("index_title", "local_slow_queries"));
 $PAGE->add_body_class("local-slow-queries");
 
-$repo = new queries_repository();
+// Prepare filters without reading the query log.
+$search = optional_param("search", "", PARAM_RAW_TRIMMED);
+$minexec = max(0, optional_param("minexec", 3, PARAM_FLOAT));
+$filters = new home_table_filterset();
+$filters->add_filter_from_params("search", $filters::JOINTYPE_ALL, [$search]);
+$filters->add_filter_from_params("minexec", $filters::JOINTYPE_ALL, [(string)$minexec]);
+
+$PAGE->requires->js_call_amd("local_slow_queries/home", "init");
 
 echo $OUTPUT->header();
 if (\local_slow_queries\mcp_banner::should_show()) {
@@ -47,32 +53,15 @@ if (\local_slow_queries\mcp_banner::should_show()) {
 }
 
 
-// Filters.
-$search = optional_param("search", "", PARAM_RAW_TRIMMED);
-$minexec = optional_param("minexec", 3, PARAM_FLOAT);
-
 echo $OUTPUT->render_from_template("local_slow_queries/install", dboptions::test_logslow());
 
 $template = [
     "reporturl" => (new moodle_url("/local/slow_queries/report.php"))->out(false),
     "search" => $search,
     "minexec" => $minexec,
+    "tablefilters" => json_encode($filters),
+    "tablesort" => json_encode([["sortby" => "avgtime", "sortorder" => SORT_DESC]]),
 ];
 echo $OUTPUT->render_from_template("local_slow_queries/index", $template);
-
-// Grouped table: GROUP BY sqltext, showing COUNT(*) and AVG(exectime).
-$table = new home_table("local_slow_queries_home", $PAGE->url);
-
-$total = $repo->count_grouped_filtered($search, $minexec);
-$table->pagesize(30, $total);
-
-[$from, $params] = $repo->get_grouped_from_for_table($search, $minexec);
-$table->set_sql("id, sqltext, backtrace, cnt, avgtime, iscron", $from, "1=1", $params);
-
-ob_start();
-$table->out(30, true);
-$tablehtml = ob_get_clean();
-
-echo html_writer::div($tablehtml, "card mt-3");
 
 echo $OUTPUT->footer();
