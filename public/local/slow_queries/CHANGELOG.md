@@ -2,6 +2,14 @@
 
 This changelog records only the two latest **published** releases of `local_slow_queries`, verified on October 24, 2026. Each entry is based on the published Git tag compared with its immediately preceding published tag. Commits made after the October 19 `1.1.13` release, including `Mustache`, `Langs Order` and `-core_text`, are not included below.
 
+## 1.1.14 - 2026-11-01
+
+- Replaced legacy `core_text` usage in slow-query reporting, filtering and MCP services.
+- Reordered language strings and updated the MCP banner Mustache header.
+- Removed installation walkthroughs from the README and refreshed historical release documentation.
+
+**Full comparison:** [1.1.13...1.1.14](https://github.com/EduardoKrausME/moodle-local_slow_queries/compare/1.1.13...1.1.14)
+
 ## [1.1.13] - 2026-10-19
 
 ### Added
