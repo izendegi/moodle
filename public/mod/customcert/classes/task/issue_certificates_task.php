@@ -21,6 +21,7 @@
  * @copyright  2024 Oscar Nadjar <oscar.nadjar@moodle.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_customcert\task;
 
 use core\task\scheduled_task;
@@ -34,18 +35,12 @@ use mod_customcert\service\certificate_issuer_service;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class issue_certificates_task extends scheduled_task {
-    /**
-     * Get a descriptive name for this task (shown to admins).
-     *
-     * @return string
-     */
+    #[\Override]
     public function get_name(): string {
         return get_string('taskissuecertificate', 'customcert');
     }
 
-    /**
-     * Execute.
-     */
+    #[\Override]
     public function execute(): void {
         $issuer = certificate_issuer_service::create();
         $issuer->process_email_issuance_run();

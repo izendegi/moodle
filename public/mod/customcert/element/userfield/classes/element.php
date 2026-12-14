@@ -55,17 +55,12 @@ class element extends base_element implements
     /**
      * Core user table fields that may be displayed.
      */
-    private const USER_FIELDS = [
+    private const array USER_FIELDS = [
         'firstname', 'lastname', 'username', 'email', 'city', 'country', 'url',
         'idnumber', 'institution', 'department', 'phone1', 'phone2', 'address',
     ];
 
-    /**
-     * Build the configuration form for this element.
-     *
-     * @param MoodleQuickForm $mform
-     * @return void
-     */
+    #[\Override]
     public function build_form(MoodleQuickForm $mform): void {
         global $PAGE;
 
@@ -94,12 +89,7 @@ class element extends base_element implements
         element_helper::render_common_form_elements($mform, $this->showposxy);
     }
 
-    /**
-     * Normalise userfield element data.
-     *
-     * @param stdClass $formdata Form submission data
-     * @return array JSON-serialisable payload
-     */
+    #[\Override]
     public function normalise_data(stdClass $formdata): array {
         return array_merge(
             ['userfield' => (string)($formdata->userfield ?? '')],
@@ -107,12 +97,7 @@ class element extends base_element implements
         );
     }
 
-    /**
-     * Prepare the form by populating the userfield field from stored data.
-     *
-     * @param MoodleQuickForm $mform
-     * @return void
-     */
+    #[\Override]
     public function prepare_form(MoodleQuickForm $mform): void {
         $payload = $this->get_payload();
         if (isset($payload['userfield'])) {
@@ -120,14 +105,7 @@ class element extends base_element implements
         }
     }
 
-    /**
-     * Handles rendering the element on the pdf.
-     *
-     * @param pdf $pdf the pdf object
-     * @param bool $preview true if it is a preview, false otherwise
-     * @param stdClass $user the user we are rendering this for
-     * @param element_renderer|null $renderer the renderer service
-     */
+    #[\Override]
     public function render(pdf $pdf, bool $preview, stdClass $user, ?element_renderer $renderer = null): void {
         $value = $this->get_user_field_value($user, $preview);
         if ($renderer) {
@@ -137,12 +115,7 @@ class element extends base_element implements
         }
     }
 
-    /**
-     * Render the element in html for the drag and drop interface.
-     *
-     * @param element_renderer|null $renderer the renderer service
-     * @return string the html
-     */
+    #[\Override]
     public function render_html(?element_renderer $renderer = null): string {
         global $USER;
 
@@ -175,7 +148,8 @@ class element extends base_element implements
         } else {
             $value = '';
         }
-        if (is_number($field)) { // Must be a custom user profile field.
+        if (is_number($field)) {
+            // Must be a custom user profile field.
             if ($field = $DB->get_record('user_info_field', ['id' => $field])) {
                 $value = $field->name;
                 $file = $CFG->dirroot . '/user/profile/field/' . $field->datatype . '/field.class.php';
@@ -190,7 +164,8 @@ class element extends base_element implements
                     }
                 }
             }
-        } else if (in_array($field, self::USER_FIELDS, true) && !empty($user->$field)) { // Field in the user table.
+        } else if (in_array($field, self::USER_FIELDS, true) && !empty($user->$field)) {
+            // Field in the user table.
             $value = $user->$field;
         }
 

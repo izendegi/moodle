@@ -15,24 +15,27 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 declare(strict_types=1);
+
 namespace mod_customcert;
+
 use advanced_testcase;
 use mod_customcert\export\datatypes\format_exception;
 use mod_customcert\export\datatypes\unimported_field;
 use mod_customcert\export\datatypes\user_field;
 use mod_customcert\export\table_exporter;
+
 /**
  * Tests for user_field, unimported_field and table_exporter.
  *
  * @package    mod_customcert
  * @category   test
- * @group      mod_customcert
  * @copyright  2026 Mark Nelson <mdjnelson@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \mod_customcert\export\datatypes\user_field
- * @covers     \mod_customcert\export\datatypes\unimported_field
- * @covers     \mod_customcert\export\table_exporter
  */
+#[\PHPUnit\Framework\Attributes\Group('mod_customcert')]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_customcert\export\datatypes\user_field::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_customcert\export\datatypes\unimported_field::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_customcert\export\table_exporter::class)]
 final class export_remaining_fields_test extends advanced_testcase {
     // Unimported_field tests.
 

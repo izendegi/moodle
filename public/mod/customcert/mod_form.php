@@ -37,9 +37,7 @@ require_once($CFG->dirroot . '/course/moodleform_mod.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class mod_customcert_mod_form extends moodleform_mod {
-    /**
-     * Form definition.
-     */
+    #[\Override]
     public function definition() {
         global $CFG;
 
@@ -75,11 +73,23 @@ class mod_customcert_mod_form extends moodleform_mod {
         $mform->addHelpButton('customfilenamepattern', 'customfilenamepattern', 'customcert');
         $mform->disabledIf('customfilenamepattern', 'usecustomfilename', 'notchecked');
 
+        $mform->addElement('selectyesno', 'keeplocalcopy', get_string('keeplocalcopy', 'customcert'));
+        $mform->setDefault('keeplocalcopy', get_config('customcert', 'keeplocalcopy'));
+        $mform->addHelpButton('keeplocalcopy', 'keeplocalcopy', 'customcert');
+        $mform->setType('keeplocalcopy', PARAM_INT);
+
         if (has_capability('mod/customcert:manageemailstudents', $this->get_context())) {
             $mform->addElement('selectyesno', 'emailstudents', get_string('emailstudents', 'customcert'));
             $mform->setDefault('emailstudents', get_config('customcert', 'emailstudents'));
             $mform->addHelpButton('emailstudents', 'emailstudents', 'customcert');
             $mform->setType('emailstudents', PARAM_INT);
+        }
+
+        if (has_capability('mod/customcert:managenotifystudents', $this->get_context())) {
+            $mform->addElement('selectyesno', 'notifystudents', get_string('notifystudents', 'customcert'));
+            $mform->setDefault('notifystudents', get_config('customcert', 'notifystudents'));
+            $mform->addHelpButton('notifystudents', 'notifystudents', 'customcert');
+            $mform->setType('notifystudents', PARAM_INT);
         }
 
         if (has_capability('mod/customcert:manageemailteachers', $this->get_context())) {
@@ -143,9 +153,7 @@ class mod_customcert_mod_form extends moodleform_mod {
         $this->add_action_buttons();
     }
 
-    /**
-     * Add elements to form.
-     */
+    #[\Override]
     public function add_completion_rules() {
         $mform =& $this->_form;
         $suffix = $this->get_suffix();
@@ -180,21 +188,12 @@ class mod_customcert_mod_form extends moodleform_mod {
         return [$completionemailedel];
     }
 
-    /**
-     * Called during validation. Indicates whether a module-specific completion rule is selected.
-     *
-     * @param array $data Input data (not yet validated)
-     * @return bool True if one or more rules is enabled, false if none are.
-     */
+    #[\Override]
     public function completion_rule_enabled($data) {
         return !empty($data['completionemailed' . $this->get_suffix()]);
     }
 
-    /**
-     * Any data processing needed before the form is displayed.
-     *
-     * @param array $defaultvalues
-     */
+    #[\Override]
     public function data_preprocessing(&$defaultvalues) {
         // Set the values in the form to what has been set in database if updating
         // or set default configured values if creating.
@@ -220,6 +219,7 @@ class mod_customcert_mod_form extends moodleform_mod {
      *
      * @throws dml_exception
      */
+    #[\Override]
     public function data_postprocessing($data) {
         global $DB;
 
@@ -257,13 +257,7 @@ class mod_customcert_mod_form extends moodleform_mod {
         }
     }
 
-    /**
-     * Some basic validation.
-     *
-     * @param array $data
-     * @param array $files
-     * @return array the errors that were found
-     */
+    #[\Override]
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
 
@@ -311,6 +305,7 @@ class mod_customcert_mod_form extends moodleform_mod {
     protected function get_options_elements_with_required_caps() {
         return [
             'emailstudents' => 'mod/customcert:manageemailstudents',
+            'notifystudents' => 'mod/customcert:managenotifystudents',
             'emailteachers' => 'mod/customcert:manageemailteachers',
             'emailothers' => 'mod/customcert:manageemailothers',
             'issueautomatically' => 'mod/customcert:manageautomaticissuance',

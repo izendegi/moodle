@@ -39,6 +39,8 @@ use pdf;
 
 defined('MOODLE_INTERNAL') || die();
 
+global $CFG;
+require_once($CFG->libdir . '/pdflib.php');
 require_once(__DIR__ . '/../../../tests/fixtures/spy_element_renderer.php');
 
 /**
@@ -49,6 +51,7 @@ require_once(__DIR__ . '/../../../tests/fixtures/spy_element_renderer.php');
  * @copyright  2026 Mark Nelson <mdjnelson@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\customcertelement_image\element::class)]
 final class element_test extends advanced_testcase {
     /**
      * Helper to build a minimal element DB record.
@@ -79,8 +82,6 @@ final class element_test extends advanced_testcase {
 
     /**
      * Test that the element can be instantiated from a record.
-     *
-     * @covers \customcertelement_image\element
      */
     public function test_instantiation(): void {
         $el = new element($this->make_record());
@@ -89,8 +90,6 @@ final class element_test extends advanced_testcase {
 
     /**
      * Test that the element implements all required interfaces.
-     *
-     * @covers \customcertelement_image\element
      */
     public function test_implements_interfaces(): void {
         $el = new element($this->make_record());
@@ -102,8 +101,6 @@ final class element_test extends advanced_testcase {
 
     /**
      * Test that render_html() returns empty string when no data is set.
-     *
-     * @covers \customcertelement_image\element::render_html
      */
     public function test_render_html_empty_when_no_data(): void {
         $el = new element($this->make_record());
@@ -112,8 +109,6 @@ final class element_test extends advanced_testcase {
 
     /**
      * Test that render_html() returns empty string when data has no filename.
-     *
-     * @covers \customcertelement_image\element::render_html
      */
     public function test_render_html_empty_when_no_filename(): void {
         $el = new element($this->make_record([
@@ -124,8 +119,6 @@ final class element_test extends advanced_testcase {
 
     /**
      * Test that get_width() returns null when no data is set.
-     *
-     * @covers \customcertelement_image\element::get_width
      */
     public function test_get_width_null_when_no_data(): void {
         $el = new element($this->make_record());
@@ -134,8 +127,6 @@ final class element_test extends advanced_testcase {
 
     /**
      * Test that get_width() returns the stored width value.
-     *
-     * @covers \customcertelement_image\element::get_width
      */
     public function test_get_width_returns_stored_value(): void {
         $el = new element($this->make_record([
@@ -146,8 +137,6 @@ final class element_test extends advanced_testcase {
 
     /**
      * Test that get_height() returns the stored height value.
-     *
-     * @covers \customcertelement_image\element::get_height
      */
     public function test_get_height_returns_stored_value(): void {
         $el = new element($this->make_record([
@@ -158,8 +147,6 @@ final class element_test extends advanced_testcase {
 
     /**
      * Test that has_save_and_continue() returns true.
-     *
-     * @covers \customcertelement_image\element::has_save_and_continue
      */
     public function test_has_save_and_continue(): void {
         $el = new element($this->make_record());
@@ -168,8 +155,6 @@ final class element_test extends advanced_testcase {
 
     /**
      * Test that get_type() returns 'image'.
-     *
-     * @covers \customcertelement_image\element
      */
     public function test_get_type(): void {
         $el = new element($this->make_record());
@@ -178,8 +163,6 @@ final class element_test extends advanced_testcase {
 
     /**
      * PDF regression: render() with no data must never call render_html() on the renderer.
-     *
-     * @covers \customcertelement_image\element::render
      */
     public function test_render_with_pdf_renderer_does_not_call_render_html(): void {
         $el = new element($this->make_record());
@@ -198,8 +181,6 @@ final class element_test extends advanced_testcase {
      * This is the critical case — the old buggy branch only triggered when a file was present.
      * With a real stored file in place, the element reaches the $pdf->Image() call; the spy
      * renderer must still never have render_html() invoked on it.
-     *
-     * @covers \customcertelement_image\element::render
      */
     public function test_render_with_stored_file_does_not_call_render_html(): void {
         $this->resetAfterTest();
@@ -235,13 +216,11 @@ final class element_test extends advanced_testcase {
 
         $renderer = $this->make_spy_renderer();
 
-        // The pdf mock must silently accept Image/ImageSVG/SetAlpha calls since the file exists and will be copied.
-        // These methods are inherited from TCPDF (not declared on pdf itself), so addMethods() is required
-        // to ensure PHPUnit stubs them even when TCPDF is not fully loaded during mock generation.
         $pdf = $this->getMockBuilder(pdf::class)
             ->disableOriginalConstructor()
-            ->addMethods(['Image', 'ImageSVG', 'SetAlpha'])
+            ->onlyMethods(['Image', 'ImageSVG', 'SetAlpha'])
             ->getMock();
+        $pdf->expects($this->once())->method('Image');
 
         $el->render($pdf, false, new stdClass(), $renderer);
 

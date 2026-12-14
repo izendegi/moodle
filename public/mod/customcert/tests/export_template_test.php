@@ -38,16 +38,16 @@ use mod_customcert\export\template_appendix_manager_interface;
 
 /**
  * Tests for export\template.
- *
- * @group      mod_customcert
- * @covers     \mod_customcert\export\template
  */
+#[\PHPUnit\Framework\Attributes\Group('mod_customcert')]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_customcert\export\template::class)]
 final class export_template_test extends advanced_testcase {
     /** @var clock */
     private clock $clock;
     /** @var export_template */
     private export_template $template;
 
+    #[\Override]
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);

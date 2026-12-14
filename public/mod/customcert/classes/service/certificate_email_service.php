@@ -21,12 +21,14 @@
  * @copyright  2026 Mark Nelson <mdjnelson@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_customcert\service;
 
 use context;
 use core\cron;
 use moodle_page;
 use core_shutdown_manager;
+use mod_customcert\download_access;
 use mod_customcert\output\email_certificate;
 use mod_customcert\template;
 use stdClass;
@@ -227,6 +229,12 @@ final class certificate_email_service {
 
         if ($customcert->emailteachers && !$alreadyprocessed) {
             $teachers = get_enrolled_users($context, 'moodle/course:update');
+
+            // Only email teachers who may see this student's certificate under the activity's group mode.
+            $cm = get_coursemodule_from_instance('customcert', $customcertid, 0, false, MUST_EXIST);
+            $teachers = array_filter($teachers, function ($teacher) use ($cm, $user) {
+                return download_access::can_view_user_certificate($cm, (int)$teacher->id, (int)$user->id);
+            });
 
             $renderable = new email_certificate(
                 false,

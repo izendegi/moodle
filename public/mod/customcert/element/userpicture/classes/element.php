@@ -51,12 +51,7 @@ class element extends base_element implements
     preparable_form_interface,
     renderable_element_interface
 {
-    /**
-     * Build the configuration form for this element.
-     *
-     * @param MoodleQuickForm $mform
-     * @return void
-     */
+    #[\Override]
     public function build_form(MoodleQuickForm $mform): void {
         element_helper::render_form_element_width($mform);
         element_helper::render_form_element_height($mform);
@@ -65,12 +60,7 @@ class element extends base_element implements
         }
     }
 
-    /**
-     * Normalise user picture element data.
-     *
-     * @param stdClass $formdata Form submission data
-     * @return array JSON-serialisable payload
-     */
+    #[\Override]
     public function normalise_data(stdClass $formdata): array {
         return [
             'width' => isset($formdata->width) ? (int)$formdata->width : 0,
@@ -78,12 +68,7 @@ class element extends base_element implements
         ];
     }
 
-    /**
-     * Prepare the form by populating the width and height fields from stored data.
-     *
-     * @param MoodleQuickForm $mform
-     * @return void
-     */
+    #[\Override]
     public function prepare_form(MoodleQuickForm $mform): void {
         $payload = $this->get_payload();
         if (isset($payload['width'])) {
@@ -95,14 +80,7 @@ class element extends base_element implements
         }
     }
 
-    /**
-     * Handles rendering the element on the pdf.
-     *
-     * @param pdf $pdf the pdf object
-     * @param bool $preview true if it is a preview, false otherwise
-     * @param stdClass $user the user we are rendering this for
-     * @param element_renderer|null $renderer the renderer service
-     */
+    #[\Override]
     public function render(pdf $pdf, bool $preview, stdClass $user, ?element_renderer $renderer = null): void {
         global $CFG;
 
@@ -129,18 +107,14 @@ class element extends base_element implements
             $location = make_request_directory() . '/target';
             $file->copy_content_to($location);
             $pdf->Image($location, $this->get_posx(), $this->get_posy(), (int)$payload['width'], (int)$payload['height']);
-        } else if ($preview) { // Can't find an image, but we are in preview mode then display default pic.
+        } else if ($preview) {
+            // Can't find an image, but we are in preview mode then display default pic.
             $location = $CFG->dirroot . '/pix/u/f1.png';
             $pdf->Image($location, $this->get_posx(), $this->get_posy(), (int)$payload['width'], (int)$payload['height']);
         }
     }
 
-    /**
-     * Render the element in html for the drag and drop interface.
-     *
-     * @param element_renderer|null $renderer the renderer service
-     * @return string the html
-     */
+    #[\Override]
     public function render_html(?element_renderer $renderer = null): string {
         global $PAGE, $USER;
 
@@ -158,13 +132,16 @@ class element extends base_element implements
         if ((int)($payload['width'] ?? 0) === 0 && (int)($payload['height'] ?? 0) === 0) {
             // Neither dimension is set, so no style is applied.
             $style .= '';
-        } else if ((int)($payload['width'] ?? 0) === 0) { // Then the height must be set.
+        } else if ((int)($payload['width'] ?? 0) === 0) {
+            // Then the height must be set.
             $style .= 'width: ' . (int)$payload['height'] . 'mm; ';
             $style .= 'height: ' . (int)$payload['height'] . 'mm';
-        } else if ((int)($payload['height'] ?? 0) === 0) { // Then the width must be set.
+        } else if ((int)($payload['height'] ?? 0) === 0) {
+            // Then the width must be set.
             $style .= 'width: ' . (int)$payload['width'] . 'mm; ';
             $style .= 'height: ' . (int)$payload['width'] . 'mm';
-        } else { // Must both be set.
+        } else {
+            // Must both be set.
             $style .= 'width: ' . (int)$payload['width'] . 'mm; ';
             $style .= 'height: ' . (int)$payload['height'] . 'mm';
         }

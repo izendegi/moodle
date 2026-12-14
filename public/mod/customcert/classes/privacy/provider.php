@@ -21,6 +21,7 @@
  * @copyright  2018 Mark Nelson <mdjnelson@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_customcert\privacy;
 
 use context;
@@ -36,6 +37,9 @@ use core_privacy\local\request\plugin\provider as plugin_provider;
 use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use mod_customcert\service\certificate_download_service;
+use mod_customcert\service\certificate_storage_service;
+use mod_customcert\service\issue_repository;
 use moodle_recordset;
 
 /**
@@ -45,13 +49,11 @@ use moodle_recordset;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements core_userlist_provider, metadata_provider, plugin_provider {
-    /**
-     * Return the fields which contain personal data.
-     *
-     * @param collection $items a reference to the collection to use to store the metadata.
-     * @return collection the updated collection of metadata items.
-     */
+    #[\Override]
     public static function get_metadata(collection $items): collection {
+        $items->link_subsystem('core_files', 'privacy:metadata:core_files');
+        $items->link_subsystem('core_message', 'privacy:metadata:core_message');
+
         $items->add_database_table(
             'customcert_issues',
             [
@@ -68,12 +70,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         return $items;
     }
 
-    /**
-     * Get the list of contexts that contain user information for the specified user.
-     *
-     * @param int $userid the userid.
-     * @return contextlist the list of contexts containing user info for the user.
-     */
+    #[\Override]
     public static function get_contexts_for_userid(int $userid): contextlist {
         $sql = "SELECT c.id
                   FROM {context} c
@@ -100,11 +97,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         return $contextlist;
     }
 
-    /**
-     * Get the list of users who have data within a context.
-     *
-     * @param userlist $userlist The userlist containing the list of users who have data in this context/plugin combination.
-     */
+    #[\Override]
     public static function get_users_in_context(userlist $userlist): void {
         $context = $userlist->get_context();
 
@@ -130,11 +123,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         $userlist->add_from_sql('userid', $sql, $params);
     }
 
-    /**
-     * Export personal data for the given approved_contextlist. User and context information is contained within the contextlist.
-     *
-     * @param approved_contextlist $contextlist a list of contexts approved for export.
-     */
+    #[\Override]
     public static function export_user_data(approved_contextlist $contextlist): void {
         global $DB;
 
@@ -162,7 +151,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             $params,
             'timecreated, id ASC'
         );
-        self::recordset_loop_and_export($recordset, 'customcertid', [], function ($carry, $record) {
+        self::recordset_loop_and_export($recordset, 'customcertid', [], function ($carry, $record) use ($customcertidstocmids) {
             // NULL (unknown/legacy) is a different fact from 0 (retryable); do not export both
             // via yesno() as if they were the same.
             $studentemailed = $record->studentemailed === null
@@ -174,6 +163,14 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 'studentemailed' => $studentemailed,
                 'timecreated' => transform::datetime($record->timecreated),
             ];
+
+            // The stored copy of the certificate, if the activity keeps one.
+            writer::with_context(context_module::instance($customcertidstocmids[$record->customcertid]))->export_area_files(
+                [get_string('storedcertificates', 'customcert'), (string)$record->id],
+                'mod_customcert',
+                certificate_storage_service::FILEAREA,
+                (int)$record->id
+            );
             return $carry;
         }, function ($customcertid, $data) use ($user, $customcertidstocmids) {
             $context = context_module::instance($customcertidstocmids[$customcertid]);
@@ -184,14 +181,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         });
     }
 
-    /**
-     * Delete all data for all users in the specified context.
-     *
-     * @param context $context the context to delete in.
-     */
+    #[\Override]
     public static function delete_data_for_all_users_in_context(context $context): void {
-        global $DB;
-
         if (!$context instanceof context_module) {
             return;
         }
@@ -200,14 +191,12 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             return;
         }
 
-        $DB->delete_records('customcert_issues', ['customcertid' => $cm->instance]);
+        (new issue_repository())->delete_by_certificate((int)$cm->instance);
+        get_file_storage()->delete_area_files($context->id, 'mod_customcert', certificate_storage_service::FILEAREA);
+        self::delete_download_archives($context);
     }
 
-    /**
-     * Delete all user data for the specified user, in the specified contexts.
-     *
-     * @param approved_contextlist $contextlist a list of contexts approved for deletion.
-     */
+    #[\Override]
     public static function delete_data_for_user(approved_contextlist $contextlist): void {
         global $DB;
 
@@ -221,18 +210,13 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 continue;
             }
             $instanceid = $DB->get_field('course_modules', 'instance', ['id' => $context->instanceid], MUST_EXIST);
-            $DB->delete_records('customcert_issues', ['customcertid' => $instanceid, 'userid' => $userid]);
+            (new issue_repository())->delete_by_certificate_and_users((int)$instanceid, [(int)$userid]);
+            self::delete_download_archives($context);
         }
     }
 
-    /**
-     * Delete multiple users within a single context.
-     *
-     * @param approved_userlist $userlist The approved context and user information to delete information for.
-     */
+    #[\Override]
     public static function delete_data_for_users(approved_userlist $userlist): void {
-        global $DB;
-
         $context = $userlist->get_context();
         if (!$context instanceof context_module) {
             return;
@@ -244,12 +228,24 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             return;
         }
 
-        $userids = $userlist->get_userids();
-        [$usersql, $userparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+        (new issue_repository())->delete_by_certificate_and_users((int)$cm->instance, $userlist->get_userids());
+        self::delete_download_archives($context);
+    }
 
-        $select = "customcertid = :customcertid AND userid $usersql";
-        $params = ['customcertid' => $cm->instance] + $userparams;
-        $DB->delete_records_select('customcert_issues', $select, $params);
+    /**
+     * Delete the temporary "download all issued certificates" archives of an activity.
+     *
+     * The archives are short-lived copies of issued certificates, and cannot be traced to the individual
+     * users they contain, so all of the activity's archives are removed whenever user data is deleted from it.
+     *
+     * @param context_module $context The activity context.
+     */
+    protected static function delete_download_archives(context_module $context): void {
+        get_file_storage()->delete_area_files(
+            $context->id,
+            'mod_customcert',
+            certificate_download_service::INSTANCE_DOWNLOAD_FILEAREA
+        );
     }
 
     /**

@@ -44,13 +44,13 @@ use stdClass;
 
 /**
  * Tests for the general legacy element compatibility deprecation diagnostic.
- *
- * @covers \mod_customcert\element\legacy_compatibility_diagnostic
- * @covers \mod_customcert\service\element_factory
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_customcert\element\legacy_compatibility_diagnostic::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_customcert\service\element_factory::class)]
 final class legacy_element_deprecation_diagnostic_test extends advanced_testcase {
     use \mod_customcert\tests\legacy_compatibility_diagnostic_test_trait;
 
+    #[\Override]
     protected function setUp(): void {
         parent::setUp();
         // Each test starts with a clean per-component de-duplication state, independent
