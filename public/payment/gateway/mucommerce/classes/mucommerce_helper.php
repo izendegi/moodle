@@ -71,6 +71,8 @@ class mucommerce_helper {
     private const WS_PEDIDO_ELM_VERSION = 'version';
     private const MAX_LENGTH_INST_PROD_NOM = 255;
     private const MAX_LENGTH_PROD_DESCP = 255;
+    private const WS_SUPPORTED_LANGS = ['eu', 'es', 'en'];
+    private const WS_DEFAULT_LANG = 'es';    
     
     /**
      * @var string The base API URL
@@ -146,7 +148,7 @@ class mucommerce_helper {
                 self::WS_PEDIDO_ELM_CLIENTE_MAIL => self::getUserFieldData(UserFields::USER_DB_FIELD_INVOICE_EMAIL, $USER->id, $DB),
                 self::WS_PEDIDO_ELM_CLIENTE_TLFN => self::getUserFieldData(UserFields::USER_DB_FIELD_INVOICE_TELEFONO, $USER->id, $DB),
             ],
-            self::WS_PEDIDO_ELM_IDM => current_language(),
+            self::WS_PEDIDO_ELM_IDM => self::get_ws_language(),
             self::WS_PEDIDO_ELM_INSTIT => $institucion,
             self::WS_PEDIDO_ELM_CAD=> null,
             self::WS_PEDIDO_ELM_NOTAS => '',
@@ -248,7 +250,13 @@ class mucommerce_helper {
         
         return -1;
     }
-        
+
+    private static function get_ws_language(): string {
+        $lang = current_language();          // p.ej. 'ca', 'ca_valencia', 'es_mx'
+        $base = explode('_', $lang)[0];      // 'ca', 'es'...
+        return in_array($base, self::WS_SUPPORTED_LANGS) ? $base : self::WS_DEFAULT_LANG;
+    }
+
     public function getUserFieldData($field, $userId, $DB) {
         try{
             $result = $DB->get_record_sql('SELECT d.data FROM {user_info_data} d join (SELECT id as fieldid FROM {user_info_field} WHERE shortname = :fieldcod) f on d.fieldid = f.fieldid WHERE d.userid = :userid', ['fieldcod' => $field, 'userid' => $userId]);
