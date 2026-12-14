@@ -23,9 +23,6 @@
  * @category   test
  * @copyright  2026 Mark Nelson <mdjnelson@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \mod_customcert\element
- * @covers \mod_customcert\element\legacy_element_adapter
- * @covers \mod_customcert\service\element_repository
  */
 
 declare(strict_types=1);
@@ -59,6 +56,11 @@ use mod_customcert\tests\fixtures\legacy_get_data_element;
  * Tests proving that element_repository::save()/create() persist the raw JSON storage
  * representation of a legacy element, not the legacy scalar returned by get_data().
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_customcert\element::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_customcert\element\legacy_element_adapter::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_customcert\service\element_repository::class)]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\mod_customcert\service\persistence_helper::class, 'to_json_data')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\mod_customcert\service\persistence_helper::class, 'to_object_json')]
 final class issue_968_raw_data_persistence_test extends advanced_testcase {
     /** @var element_repository */
     private element_repository $repo;
@@ -72,6 +74,7 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
     /** @var int */
     private int $pageid;
 
+    #[\Override]
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
@@ -138,10 +141,19 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
     }
 
     /**
+     * Assert the debugging message raised when an element still relies on the deprecated save_unique_data().
+     */
+    private function assert_legacy_save_unique_data_deprecated(): void {
+        $this->assertDebuggingCalled(
+            "save_unique_data() is deprecated since Moodle 5.2. Implement " .
+            "mod_customcert\\element\\persistable_element_interface::normalise_data() instead.",
+            DEBUG_DEVELOPER
+        );
+    }
+
+    /**
      * (a) Legacy save: repository save() must preserve the full JSON object in the DB,
      * while get_data() must still return the historical scalar compatibility value.
-     *
-     * @covers \mod_customcert\service\element_repository::save
      */
     public function test_legacy_save_preserves_json_object_storage(): void {
         global $DB;
@@ -180,8 +192,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
 
     /**
      * (b) Metadata preservation: DB must retain the complete object, not just {"value": "x"}.
-     *
-     * @covers \mod_customcert\service\element_repository::save
      */
     public function test_legacy_save_preserves_all_metadata_fields(): void {
         global $DB;
@@ -218,8 +228,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
     /**
      * (c) Legacy create: element_repository::create() must independently preserve the
      * full JSON object, not the scalar compatibility view.
-     *
-     * @covers \mod_customcert\service\element_repository::create
      */
     public function test_legacy_create_preserves_json_object_storage(): void {
         global $DB;
@@ -279,9 +287,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
      * as structured plugin data, not wrapped under "value" as a scalar. Exercises the
      * real create() pipeline: submitted form data -> persistence_helper::to_json_data()
      * -> factory reconstruction -> element_repository::create() -> direct DB read.
-     *
-     * @covers \mod_customcert\service\persistence_helper::to_json_data
-     * @covers \mod_customcert\service\element_repository::create
      */
     public function test_legacy_create_with_json_string_save_unique_data(): void {
         global $DB;
@@ -315,6 +320,7 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
         ];
 
         $normaliseddata = persistence_helper::to_json_data($transient, $formdata);
+        $this->assert_legacy_save_unique_data_deprecated();
         $decoded = json_decode($normaliseddata, true);
 
         // Must remain structured: "first"/"second" as top-level keys, never a
@@ -359,9 +365,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
      * returns a fresh JSON object string: the new structured fields must replace the
      * old ones, submitted visuals must merge in, and stale arbitrary previous
      * plugin-specific fields must not be resurrected.
-     *
-     * @covers \mod_customcert\service\persistence_helper::to_json_data
-     * @covers \mod_customcert\service\element_repository::save
      */
     public function test_legacy_edit_with_json_string_save_unique_data(): void {
         global $DB;
@@ -396,6 +399,7 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
         ];
 
         $normaliseddata = persistence_helper::to_json_data($existing, $formdata);
+        $this->assert_legacy_save_unique_data_deprecated();
         $decoded = json_decode($normaliseddata, true);
         $this->assertArrayNotHasKey('value', $decoded);
         $this->assertArrayNotHasKey('stale', $decoded, 'Stale previous plugin-specific fields must not be resurrected.');
@@ -437,8 +441,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
      * (j3) Safety control: plain scalar strings, JSON scalar strings, JSON numbers,
      * booleans, null and JSON lists must NOT be misclassified as JSON object structured
      * data; they must still use the historical scalar compatibility wrapper.
-     *
-     * @covers \mod_customcert\service\persistence_helper::to_object_json
      */
     public function test_legacy_scalar_and_non_object_json_values_still_use_wrapper(): void {
         $factory = new element_factory((function () {
@@ -461,25 +463,27 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
 
         $formdata = (object) ['value' => '[1,2,3]'];
         $decoded = json_decode(persistence_helper::to_json_data($transient, $formdata), true);
+        $this->assert_legacy_save_unique_data_deprecated();
         $this->assertSame('[1,2,3]', $decoded['value'], 'A JSON list string must not be treated as a structured object.');
 
         $formdata = (object) ['value' => '42'];
         $decoded = json_decode(persistence_helper::to_json_data($transient, $formdata), true);
+        $this->assert_legacy_save_unique_data_deprecated();
         $this->assertSame('42', $decoded['value'], 'A JSON scalar-number string must not be treated as a structured object.');
 
         $formdata = (object) ['value' => 'true'];
         $decoded = json_decode(persistence_helper::to_json_data($transient, $formdata), true);
+        $this->assert_legacy_save_unique_data_deprecated();
         $this->assertSame('true', $decoded['value'], 'A JSON boolean string must not be treated as a structured object.');
 
         $formdata = (object) ['value' => 'plain-string'];
         $decoded = json_decode(persistence_helper::to_json_data($transient, $formdata), true);
+        $this->assert_legacy_save_unique_data_deprecated();
         $this->assertSame('plain-string', $decoded['value']);
     }
 
     /**
      * (d) Bundled element control: bundled/first-party structured-JSON persistence is unchanged.
-     *
-     * @covers \mod_customcert\service\element_repository::save
      */
     public function test_bundled_element_save_persistence_unchanged(): void {
         global $DB;
@@ -505,9 +509,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
     /**
      * (e) Compatibility view: get_data() historical scalar compatibility behaviour still
      * works correctly after the fix, even though the DB retains a JSON object.
-     *
-     * @covers \mod_customcert\element::get_data
-     * @covers \mod_customcert\element::get_raw_data
      */
     public function test_get_data_compatibility_preserved_after_fix(): void {
         $storagejson = $this->legacy_json_payload('compatvalue', [
@@ -530,9 +531,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
      * real persistence_helper::to_json_data(), reconstruct the element via the factory,
      * then create() it via the repository, and confirm the full JSON object survives a
      * direct DB read.
-     *
-     * @covers \mod_customcert\service\persistence_helper::to_json_data
-     * @covers \mod_customcert\service\element_repository::create
      */
     public function test_real_pipeline_create_preserves_full_json(): void {
         global $DB;
@@ -568,6 +566,7 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
         ];
 
         $json = persistence_helper::to_json_data($blank, $formdata);
+        $this->assert_legacy_save_unique_data_deprecated();
 
         $record = (object) [
             'id' => 0,
@@ -605,9 +604,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
      * persistence_helper::to_json_data() must combine save_unique_data()'s scalar with
      * the submitted visual fields into one consolidated JSON object, mirroring the
      * historical element::save_form_elements() semantics, instead of discarding them.
-     *
-     * @covers \mod_customcert\service\persistence_helper::to_json_data
-     * @covers \mod_customcert\service\element_repository::save
      */
     public function test_legacy_edit_combines_scalar_and_visual_fields_via_persistence_helper(): void {
         global $DB;
@@ -640,6 +636,7 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
 
         // Real production call.
         $normaliseddata = persistence_helper::to_json_data($existing, $formdata);
+        $this->assert_legacy_save_unique_data_deprecated();
 
         $this->assertJson($normaliseddata);
         $decoded = json_decode($normaliseddata, true);
@@ -687,8 +684,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
      * submitted form data (a synthetic scenario since the real legacy edit form always
      * renders these fields with defaults, see element_helper::render_form_element_*()),
      * the previously stored value must be preserved rather than dropped.
-     *
-     * @covers \mod_customcert\service\persistence_helper::to_json_data
      */
     public function test_legacy_edit_preserves_missing_visual_fields(): void {
         global $DB;
@@ -716,6 +711,7 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
         ];
 
         $normaliseddata = persistence_helper::to_json_data($existing, $formdata);
+        $this->assert_legacy_save_unique_data_deprecated();
         $decoded = json_decode($normaliseddata, true);
 
         $this->assertSame('after-partial-edit', $decoded['value']);
@@ -731,9 +727,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
      * migration (height, alphachannel) must survive a real legacy edit, since
      * mod_customcert\element::is_generic_migration_wrapper() explicitly allows those
      * keys and get_data() can legitimately unwrap a wrapper containing them.
-     *
-     * @covers \mod_customcert\service\persistence_helper::to_json_data
-     * @covers \mod_customcert\service\element_repository::save
      */
     public function test_legacy_edit_preserves_height_and_alphachannel_metadata(): void {
         global $DB;
@@ -765,6 +758,7 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
         ];
 
         $normaliseddata = persistence_helper::to_json_data($existing, $formdata);
+        $this->assert_legacy_save_unique_data_deprecated();
         $decoded = json_decode($normaliseddata, true);
 
         $this->assertSame('after', $decoded['value']);
@@ -813,8 +807,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
      * NOT be blindly treated as a generic scalar compatibility wrapper. When
      * save_unique_data() itself returns structured data, the existing raw storage is
      * not merged in, so stale plugin-specific keys cannot resurrect.
-     *
-     * @covers \mod_customcert\service\persistence_helper::to_json_data
      */
     public function test_legacy_edit_does_not_merge_non_wrapper_structured_data(): void {
         global $DB;
@@ -845,6 +837,7 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
         ];
 
         $normaliseddata = persistence_helper::to_json_data($existing, $formdata);
+        $this->assert_legacy_save_unique_data_deprecated();
         $decoded = json_decode($normaliseddata, true);
 
         $this->assertSame('after', $decoded['value']);
@@ -862,9 +855,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
      * persistence_helper::to_json_data() must produce the complete JSON object (value +
      * font + fontsize + colour + width), element_repository::create() must preserve it,
      * and reloading must still expose the scalar via get_data().
-     *
-     * @covers \mod_customcert\service\persistence_helper::to_json_data
-     * @covers \mod_customcert\service\element_repository::create
      */
     public function test_legacy_create_combines_scalar_and_visual_fields_via_persistence_helper(): void {
         global $DB;
@@ -897,6 +887,7 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
         ];
 
         $normaliseddata = persistence_helper::to_json_data($transient, $formdata);
+        $this->assert_legacy_save_unique_data_deprecated();
 
         $this->assertJson($normaliseddata);
         $decoded = json_decode($normaliseddata, true);
@@ -949,8 +940,6 @@ final class issue_968_raw_data_persistence_test extends advanced_testcase {
      * pre-existing architectural constraint independent of this fix. save() has no such
      * requirement (it uses get_id() directly), so it is the correct vehicle for this
      * direct-element_interface control.
-     *
-     * @covers \mod_customcert\service\element_repository::save
      */
     public function test_direct_element_interface_only_fixture_persists_via_get_data_fallback(): void {
         global $DB;

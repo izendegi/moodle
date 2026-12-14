@@ -33,12 +33,14 @@ use zip_archive;
  * @package    mod_customcert
  * @copyright  2026 Mark Nelson <mdjnelson@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @coversDefaultClass \mod_customcert\service\certificate_download_service
  */
+#[\PHPUnit\Framework\Attributes\CoversMethod(certificate_download_service::class, 'download_all_issues_for_instance')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(certificate_download_service::class, 'download_all_for_site')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(certificate_download_service::class, 'generate_all_for_site_zip')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(certificate_download_service::class, 'generate_issues_zip')]
 final class certificate_download_service_test extends advanced_testcase {
     /**
      * Ensure instance download builds a ZIP archive of certificate PDFs.
-     * @covers ::download_all_issues_for_instance
      */
     public function test_download_all_issues_for_instance_creates_zip(): void {
         global $DB;
@@ -104,8 +106,6 @@ final class certificate_download_service_test extends advanced_testcase {
 
     /**
      * Ensure site-wide download builds a ZIP archive of certificate PDFs.
-     * @covers ::download_all_for_site
-     * @covers ::generate_all_for_site_zip
      */
     public function test_download_all_for_site_creates_zip(): void {
         global $DB;
@@ -165,8 +165,6 @@ final class certificate_download_service_test extends advanced_testcase {
 
     /**
      * Ensure multiple certificates sharing a template name are all retained with distinct paths.
-     *
-     * @covers ::generate_all_for_site_zip
      */
     public function test_site_zip_retains_all_issues_with_same_template_name(): void {
         global $DB;
@@ -236,8 +234,6 @@ final class certificate_download_service_test extends advanced_testcase {
     /**
      * Activity names that differ only by characters stripped by clean_filename() must still
      * produce distinct archive paths once the issue id is appended.
-     *
-     * @covers ::generate_all_for_site_zip
      */
     public function test_site_zip_retains_issues_with_sanitisation_colliding_names(): void {
         global $DB;
@@ -317,8 +313,6 @@ final class certificate_download_service_test extends advanced_testcase {
 
     /**
      * The archive path must be built from the certificate activity name, not the template name.
-     *
-     * @covers ::generate_all_for_site_zip
      */
     public function test_site_zip_uses_activity_name_not_template_name(): void {
         global $DB;
@@ -372,8 +366,6 @@ final class certificate_download_service_test extends advanced_testcase {
 
     /**
      * generate_all_for_site_zip returns null when there are no certificates.
-     *
-     * @covers ::generate_all_for_site_zip
      */
     public function test_generate_all_for_site_zip_returns_null_when_no_certificates(): void {
         global $DB;
@@ -391,8 +383,6 @@ final class certificate_download_service_test extends advanced_testcase {
 
     /**
      * generate_all_for_site_zip throws when the temporary directory cannot be created.
-     *
-     * @covers ::generate_all_for_site_zip
      */
     public function test_generate_all_for_site_zip_throws_when_temp_dir_fails(): void {
         global $DB;
@@ -420,8 +410,6 @@ final class certificate_download_service_test extends advanced_testcase {
 
     /**
      * generate_all_for_site_zip throws when the zip archive cannot be opened/created.
-     *
-     * @covers ::generate_all_for_site_zip
      */
     public function test_generate_all_for_site_zip_throws_when_zip_open_fails(): void {
         global $DB;
@@ -446,6 +434,124 @@ final class certificate_download_service_test extends advanced_testcase {
             $this->assertSame('errorcreatezip', $exception->errorcode);
             $this->assertSame('customcert', $exception->module);
         }
+    }
+
+    /**
+     * Learners with the same name get separate directories and unsafe names cannot escape the archive.
+     */
+    public function test_generate_issues_zip_keeps_identical_and_unsafe_names_apart(): void {
+        $this->resetAfterTest();
+
+        $template = $this->create_template();
+        $first = $this->getDataGenerator()->create_user(['firstname' => 'Ada', 'lastname' => 'Lovelace']);
+        $second = $this->getDataGenerator()->create_user(['firstname' => 'Ada', 'lastname' => 'Lovelace']);
+        $unsafe = $this->getDataGenerator()->create_user(['firstname' => '../../etc', 'lastname' => 'passwd']);
+
+        $zip = certificate_download_service::create()->generate_issues_zip($template, [$first, $second, $unsafe]);
+
+        $archive = new zip_archive();
+        $archive->open($zip['path'], file_archive::OPEN);
+        $paths = array_map(static fn($file) => $file->pathname, $archive->list_files());
+        $archive->close();
+
+        $this->assertCount(3, $paths);
+        $this->assertContains('ada_lovelace/certificate.pdf', $paths);
+        $this->assertContains("ada_lovelace_{$second->id}/certificate.pdf", $paths);
+        foreach ($paths as $path) {
+            $this->assertStringNotContainsString('..', $path);
+            $this->assertSame(1, substr_count($path, '/'), "$path is not a single directory with a file");
+        }
+    }
+
+    /**
+     * A directory name made unique with a user id cannot collide with another learner's own name.
+     * @param int[] $order Positions of the users to generate the certificates for, and in which order.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('generation_order_provider')]
+    public function test_generate_issues_zip_keeps_generated_names_unique(array $order): void {
+        $this->resetAfterTest();
+
+        $template = $this->create_template();
+        $first = $this->getDataGenerator()->create_user(['firstname' => 'John', 'lastname' => 'Smith']);
+        $second = $this->getDataGenerator()->create_user(['firstname' => 'John', 'lastname' => 'Smith']);
+        // This learner's own name matches the name the second learner is given to make theirs unique.
+        $third = $this->getDataGenerator()->create_user(['firstname' => 'John', 'lastname' => "Smith {$second->id}"]);
+        $users = [$first, $second, $third];
+
+        $zip = certificate_download_service::create()->generate_issues_zip(
+            $template,
+            array_map(static fn(int $position): stdClass => $users[$position], $order)
+        );
+
+        $archive = new zip_archive();
+        $archive->open($zip['path'], file_archive::OPEN);
+        $paths = array_map(static fn($file) => $file->pathname, $archive->list_files());
+        $archive->close();
+
+        $this->assertCount(3, $paths);
+        $this->assertCount(3, array_unique($paths));
+        foreach ($paths as $path) {
+            $this->assertMatchesRegularExpression('~^john_smith[0-9_]*/certificate\.pdf$~', $path);
+        }
+    }
+
+    /**
+     * Every order of three learners, including the one where a generated name meets a learner's own name.
+     *
+     * @return array
+     */
+    public static function generation_order_provider(): array {
+        return [
+            'generated name meets natural name' => [[2, 0, 1]],
+            'in order' => [[0, 1, 2]],
+            'reversed' => [[2, 1, 0]],
+            'natural name last' => [[1, 0, 2]],
+        ];
+    }
+
+    /**
+     * A certificate that cannot be added to the archive fails the generation and closes the archive.
+     */
+    public function test_generate_issues_zip_fails_when_a_certificate_cannot_be_added(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+
+        $template = $this->create_template();
+        $user = $this->getDataGenerator()->create_user();
+
+        $archive = $this->createMock(zip_archive::class);
+        $archive->method('open')->willReturn(true);
+        $archive->method('add_file_from_string')->willReturn(false);
+        $archive->expects($this->once())->method('close')->willReturn(true);
+
+        $service = new certificate_download_service(
+            new template_repository(),
+            pdf_generation_service::create(),
+            $DB,
+            static fn() => $archive
+        );
+
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('errorcreatezip', 'customcert'));
+        $service->generate_issues_zip($template, [$user]);
+    }
+
+    /**
+     * Create a certificate template with a single page and element.
+     *
+     * @return template
+     */
+    private function create_template(): template {
+        global $DB;
+
+        $course = $this->getDataGenerator()->create_course();
+        $customcert = $this->getDataGenerator()->create_module('customcert', ['course' => $course->id]);
+        $template = template::from_record((new template_repository())->get_by_id_or_fail((int)$customcert->templateid));
+        $pageid = template_service::create()->add_page($template);
+        $DB->insert_record('customcert_elements', (object) ['pageid' => $pageid, 'name' => 'Image']);
+
+        return $template;
     }
 
     /**

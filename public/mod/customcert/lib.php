@@ -275,7 +275,83 @@ function customcert_pluginfile($course, $cm, $context, $filearea, $args, $forced
         }
 
         send_stored_file($file, 0, 0, true);
+    } else if ($filearea === certificate_download_service::INSTANCE_DOWNLOAD_FILEAREA) {
+        // The generated "download all issued certificates" archive for an activity, only ever
+        // served to the user it was generated for.
+        if ($context->contextlevel != CONTEXT_MODULE) {
+            return false;
+        }
+
+        require_login($course, false, $cm);
+
+        if (!has_capability('mod/customcert:viewreport', $context)) {
+            return false;
+        }
+
+        $itemid = (int) array_shift($args);
+        if ($itemid !== (int) $USER->id) {
+            return false;
+        }
+
+        $filename = array_pop($args);
+        $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+
+        $fs = get_file_storage();
+        $file = $fs->get_file($context->id, 'mod_customcert', $filearea, $itemid, $filepath, $filename);
+        if (!$file || $file->is_directory()) {
+            return false;
+        }
+
+        if (!$cm || !customcert_is_instance_archive_authorised($cm, $file)) {
+            return false;
+        }
+
+        send_stored_file($file, 0, 0, true);
     }
+}
+
+/**
+ * Whether the current user may still download an activity's "download all issued certificates" archive.
+ *
+ * The archive's manifest records the group and the users it was generated for. Every one of those users
+ * must still be visible to the current user under the report visibility rules, so access that was lost
+ * since the archive was generated (a group change, a deleted issue, ...) is respected. If the manifest is
+ * missing or invalid the archive is refused.
+ *
+ * @param stdClass $cm The certificate course module.
+ * @param stored_file $archive The archive being requested.
+ * @return bool
+ */
+function customcert_is_instance_archive_authorised(stdClass $cm, stored_file $archive): bool {
+    if ($archive->get_filename() === certificate_download_service::INSTANCE_DOWNLOAD_MANIFEST) {
+        return false;
+    }
+
+    $manifestfile = get_file_storage()->get_file(
+        $archive->get_contextid(),
+        $archive->get_component(),
+        $archive->get_filearea(),
+        $archive->get_itemid(),
+        $archive->get_filepath(),
+        certificate_download_service::INSTANCE_DOWNLOAD_MANIFEST
+    );
+    $manifest = $manifestfile ? json_decode($manifestfile->get_content()) : null;
+    if (
+        !is_object($manifest)
+        || !isset($manifest->groupid) || !is_int($manifest->groupid)
+        || !isset($manifest->userids) || !is_array($manifest->userids) || !$manifest->userids
+    ) {
+        return false;
+    }
+    foreach ($manifest->userids as $userid) {
+        if (!is_int($userid) || $userid < 1) {
+            return false;
+        }
+    }
+
+    $visible = (new issue_repository())->get_visible_user_ids((int) $cm->instance, $cm, $manifest->groupid);
+
+    return !array_diff_key(array_flip($manifest->userids), array_flip($visible));
 }
 
 /**
@@ -509,7 +585,7 @@ function mod_customcert_inplace_editable($itemtype, $itemid, $newvalue) {
 
         // This callback receives only $itemid with no template context; ownership is resolved by walking
         // element -> page -> template immediately after. customcert-allow-raw-element-lookup.
-        $element = $elementrepo->get_by_id_or_fail((int)$itemid); // @codingStandardsIgnoreLine
+        $element = $elementrepo->get_by_id_or_fail((int)$itemid); // phpcs:ignore
         $page = (new page_repository())->get_by_id_or_fail((int)$element->pageid);
 
         $template = template::from_record((new template_repository())->get_by_id_or_fail((int)$page->templateid));
@@ -550,16 +626,23 @@ function mod_customcert_get_fontawesome_icon_map() {
  * Precedence:
  *   1. Certificate's forced language.
  *   2. Course language.
- *   3. User profile language.
- *   4. Site default.
+ *   3. Current session language, only when $usesessionlang is true and the language is installed.
+ *   4. User profile language.
+ *   5. Site default.
  *
  * @param stdClass $customcert Certificate record.
  * @param stdClass|null $user Target user - falls back to global $USER if not specified.
  * @param string|null $courselang Course language, if available.
+ * @param bool $usesessionlang Honour the session language. Ignored unless $user is the current user.
  * @return string Language code to use.
  */
-function mod_customcert_get_language_to_use(stdClass $customcert, ?stdClass $user = null, ?string $courselang = null): string {
-    global $CFG, $USER;
+function mod_customcert_get_language_to_use(
+    stdClass $customcert,
+    ?stdClass $user = null,
+    ?string $courselang = null,
+    bool $usesessionlang = false
+): string {
+    global $CFG, $SESSION, $USER;
 
     if (empty($user)) {
         $user = $USER;
@@ -571,6 +654,17 @@ function mod_customcert_get_language_to_use(stdClass $customcert, ?stdClass $use
 
     if (!empty($courselang)) {
         return $courselang;
+    }
+
+    if (
+        $usesessionlang
+        && !empty($USER->id)
+        && !empty($user->id)
+        && (int)$user->id === (int)$USER->id
+        && !empty($SESSION->lang)
+        && array_key_exists($SESSION->lang, get_string_manager()->get_list_of_translations())
+    ) {
+        return $SESSION->lang;
     }
 
     if (!empty($user) && !empty($user->lang)) {

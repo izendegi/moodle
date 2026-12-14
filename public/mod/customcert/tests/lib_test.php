@@ -32,12 +32,14 @@ use moodle_exception;
 use stdClass;
 use tool_langimport\controller;
 use core_php_time_limit;
+use mod_customcert\tests\fixtures\fake_language_packs;
 
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
 require_once($CFG->dirroot . '/mod/customcert/lib.php');
 require_once($CFG->libdir . '/componentlib.class.php');
+require_once(__DIR__ . '/fixtures/fake_language_packs.php');
 
 /**
  * Unit tests for mod_customcert lib.
@@ -47,19 +49,27 @@ require_once($CFG->libdir . '/componentlib.class.php');
  * @copyright  2023 Diego Felipe Monroy <dfelipe.monroyc@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversFunction('mod_customcert_apply_runtime_language')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('mod_customcert_get_language_to_use')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('mod_customcert_output_fragment_editelement')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('customcert_get_coursemodule_info')]
 final class lib_test extends advanced_testcase {
-    /**
-     * Test set up.
-     */
+    use fake_language_packs;
+
+    #[\Override]
     protected function setUp(): void {
         $this->resetAfterTest();
         parent::setUp();
     }
 
+    #[\Override]
+    protected function tearDown(): void {
+        $this->remove_fake_language_packs();
+        parent::tearDown();
+    }
+
     /**
      * Tests apply_runtime_language() with valid and invalid languages.
-     *
-     * @covers ::mod_customcert_apply_runtime_language
      */
     public function test_mod_customcert_apply_runtime_language(): void {
         global $USER;
@@ -84,8 +94,6 @@ final class lib_test extends advanced_testcase {
 
     /**
      * Test get language to use certificate language.
-     *
-     * @covers ::mod_customcert_get_language_to_use
      */
     public function test_get_language_to_use_precedence_cert_forced(): void {
         global $USER;
@@ -107,8 +115,6 @@ final class lib_test extends advanced_testcase {
 
     /**
      * Test get language to use course language.
-     *
-     * @covers ::mod_customcert_get_language_to_use
      */
     public function test_get_language_to_use_precedence_course_when_cert_empty(): void {
         global $USER;
@@ -130,8 +136,6 @@ final class lib_test extends advanced_testcase {
 
     /**
      * Test what language to use when cert and course is empty.
-     *
-     * @covers ::mod_customcert_get_language_to_use
      */
     public function test_get_language_to_use_user_when_cert_and_course_empty(): void {
         global $USER;
@@ -153,8 +157,6 @@ final class lib_test extends advanced_testcase {
 
     /**
      * Test that site default is used when everything else is empty.
-     *
-     * @covers ::mod_customcert_get_language_to_use
      */
     public function test_get_language_to_use_site_default_when_all_empty(): void {
         global $CFG, $USER;
@@ -174,8 +176,6 @@ final class lib_test extends advanced_testcase {
 
     /**
      * Test that we use the global user when user is not passed.
-     *
-     * @covers ::mod_customcert_get_language_to_use
      */
     public function test_get_language_to_use_defaults_to_global_user_when_user_null(): void {
         global $USER;
@@ -195,8 +195,6 @@ final class lib_test extends advanced_testcase {
 
     /**
      * Test we do not switch language if it is already active.
-     *
-     * @covers ::mod_customcert_apply_runtime_language
      */
     public function test_apply_runtime_language_noop_for_same_language(): void {
         $this->resetAfterTest();
@@ -209,8 +207,6 @@ final class lib_test extends advanced_testcase {
 
     /**
      * Test we do not switch language if it is invalid.
-     *
-     * @covers ::mod_customcert_apply_runtime_language
      */
     public function test_apply_runtime_language_invalid_code_is_ignored(): void {
         $this->resetAfterTest();
@@ -224,8 +220,6 @@ final class lib_test extends advanced_testcase {
 
     /**
      * Test we switch and can restore language successfully.
-     *
-     * @covers ::mod_customcert_apply_runtime_language
      */
     public function test_apply_runtime_language_switch_and_restore(): void {
         $this->resetAfterTest();
@@ -249,10 +243,61 @@ final class lib_test extends advanced_testcase {
     }
 
     /**
+     * Session language is only honoured when requested, installed and not overridden by forced languages.
+     */
+    public function test_get_language_to_use_session_language(): void {
+        global $CFG, $SESSION;
+
+        $this->install_fake_languages(['es', 'fr', 'de']);
+        $current = $this->getDataGenerator()->create_user(['lang' => 'fr']);
+        $this->setUser($current);
+        $none = (object)['language' => ''];
+
+        $SESSION->lang = 'es';
+        // Not requested: profile wins.
+        $this->assertSame('fr', mod_customcert_get_language_to_use($none, $current, null));
+        // Requested for the current user: session beats profile.
+        $this->assertSame('es', mod_customcert_get_language_to_use($none, $current, null, true));
+        // Requested without an explicit user falls back to the current user.
+        $this->assertSame('es', mod_customcert_get_language_to_use($none, null, null, true));
+        // Forced course and activity languages beat the session.
+        $this->assertSame('de', mod_customcert_get_language_to_use($none, $current, 'de', true));
+        $this->assertSame('fr', mod_customcert_get_language_to_use((object)['language' => 'fr'], $current, 'de', true));
+        // Invalid or missing session language falls through.
+        $SESSION->lang = 'zz';
+        $this->assertSame('fr', mod_customcert_get_language_to_use($none, $current, null, true));
+        unset($SESSION->lang);
+        $this->assertSame('fr', mod_customcert_get_language_to_use($none, $current, null, true));
+        // Site default when nothing else applies.
+        $SESSION->lang = '';
+        $nolang = (object)['id' => $current->id, 'lang' => ''];
+        $this->assertSame($CFG->lang, mod_customcert_get_language_to_use($none, $nolang, null, true));
+    }
+
+    /**
+     * Session language is ignored for any user other than the current user.
+     */
+    public function test_get_language_to_use_session_language_ignored_for_other_users(): void {
+        global $SESSION;
+
+        $this->install_fake_languages(['es', 'fr']);
+        $current = $this->getDataGenerator()->create_user(['lang' => 'fr']);
+        $other = $this->getDataGenerator()->create_user(['lang' => 'fr']);
+        $none = (object)['language' => ''];
+
+        $this->setUser($current);
+        $SESSION->lang = 'es';
+        $this->assertSame('es', mod_customcert_get_language_to_use($none, $current, null, true));
+        $this->assertSame('fr', mod_customcert_get_language_to_use($none, $other, null, true));
+
+        // Not logged in: no current user to match.
+        $this->setUser(0);
+        $SESSION->lang = 'es';
+        $this->assertSame('fr', mod_customcert_get_language_to_use($none, $other, null, true));
+    }
+
+    /**
      * Resolver may return a code that is not installed; apply() decides if it can switch.
-     *
-     * @covers ::mod_customcert_get_language_to_use
-     * @covers ::mod_customcert_apply_runtime_language
      */
     public function test_resolve_returns_uninstalled_code_but_apply_refuses(): void {
         $this->resetAfterTest();
@@ -331,8 +376,6 @@ final class lib_test extends advanced_testcase {
     /**
      * Test that mod_customcert_output_fragment_editelement throws when the element
      * belongs to a different template (cross-template access attempt).
-     *
-     * @covers ::mod_customcert_output_fragment_editelement
      */
     public function test_output_fragment_editelement_cross_template_denied(): void {
         $this->setAdminUser();
@@ -359,8 +402,6 @@ final class lib_test extends advanced_testcase {
     /**
      * Test that mod_customcert_output_fragment_editelement succeeds when the element
      * belongs to the supplied template.
-     *
-     * @covers ::mod_customcert_output_fragment_editelement
      */
     public function test_output_fragment_editelement_same_template_allowed(): void {
         $this->setAdminUser();
@@ -381,8 +422,6 @@ final class lib_test extends advanced_testcase {
     /**
      * Test that mod_customcert_output_fragment_editelement rejects a user who can view the
      * certificate but cannot manage it.
-     *
-     * @covers ::mod_customcert_output_fragment_editelement
      */
     public function test_output_fragment_editelement_rejects_view_only_capability(): void {
         $course = $this->getDataGenerator()->create_course();
@@ -405,8 +444,6 @@ final class lib_test extends advanced_testcase {
 
     /**
      * Test that the description is only provided for the course page when showdescription is enabled.
-     *
-     * @covers ::customcert_get_coursemodule_info
      */
     public function test_get_coursemodule_info_description(): void {
         $course = $this->getDataGenerator()->create_course();

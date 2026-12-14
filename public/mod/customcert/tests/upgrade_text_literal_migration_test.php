@@ -29,8 +29,8 @@ use xmldb_table;
  * @category   test
  * @copyright  2026 Mark Nelson <mdjnelson@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     ::xmldb_customcert_upgrade
  */
+#[\PHPUnit\Framework\Attributes\CoversFunction('xmldb_customcert_upgrade')]
 final class upgrade_text_literal_migration_test extends advanced_testcase {
     /** @var int Plugin version immediately before the visuals migration savepoint. */
     private const int VERSION_BEFORE_MIGRATION = 2025122799;
@@ -41,12 +41,14 @@ final class upgrade_text_literal_migration_test extends advanced_testcase {
     /** @var int Page that owns the seeded elements. */
     private int $pageid;
 
+    #[\Override]
     protected function tearDown(): void {
         // A failed test must not leave the legacy columns behind for later tests.
         $this->drop_legacy_columns();
         parent::tearDown();
     }
 
+    #[\Override]
     protected function setUp(): void {
         global $CFG, $DB;
         parent::setUp();
