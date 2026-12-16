@@ -37,10 +37,9 @@ require_once($CFG->dirroot . '/mod/questionnaire/tests/local/survey/survey_testa
 
 /**
  * Unit tests for mod_questionnaire\local\survey\survey.
- *
- * @group mod_questionnaire
- * @covers \mod_questionnaire\local\survey\survey
  */
+#[\PHPUnit\Framework\Attributes\Group('mod_questionnaire')]
+#[\PHPUnit\Framework\Attributes\CoversClass(survey::class)]
 final class survey_test extends \advanced_testcase {
     // Helpers.
 
@@ -490,7 +489,7 @@ final class survey_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
 
         $sid = $questionnaire->surveyid();
         $this->assertGreaterThan(0, $sid);
@@ -511,7 +510,7 @@ final class survey_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
         $sid = $questionnaire->surveyid();
 
         // Insert a soft-deleted pagebreak question.
@@ -550,7 +549,7 @@ final class survey_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
         $sid = $questionnaire->surveyid();
 
         $result = survey::get_private_questionnaires($course->id);
@@ -571,11 +570,11 @@ final class survey_test extends \advanced_testcase {
         $course2 = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
 
-        $q1 = $generator->create_instance(['course' => $course1->id]);
+        $q1 = $generator->create_questionnaire(['course' => $course1->id]);
         $generator->create_content($q1, ['realm' => 'public']);
         $sid1 = $q1->surveyid();
 
-        $q2 = $generator->create_instance(['course' => $course2->id]);
+        $q2 = $generator->create_questionnaire(['course' => $course2->id]);
         $generator->create_content($q2, ['realm' => 'public']);
         $sid2 = $q2->surveyid();
 
@@ -596,7 +595,7 @@ final class survey_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
 
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
         $generator->create_content($questionnaire, ['realm' => 'template']);
         $sid = $questionnaire->surveyid();
 
@@ -620,7 +619,7 @@ final class survey_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
         $sid = $questionnaire->surveyid();
 
         $survey = survey::from_sid($sid);
@@ -647,7 +646,7 @@ final class survey_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
 
         $survey = survey::from_sid($questionnaire->surveyid());
 
@@ -666,7 +665,7 @@ final class survey_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
 
         $survey = survey::from_sid($questionnaire->surveyid());
 
@@ -684,7 +683,7 @@ final class survey_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
 
         $survey = survey::from_sid($questionnaire->surveyid());
         $this->assertFalse($survey->update_settings(['name' => '']));
@@ -702,8 +701,8 @@ final class survey_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $q1 = $generator->create_instance(['course' => $course->id]);
-        $q2 = $generator->create_instance(['course' => $course->id]);
+        $q1 = $generator->create_questionnaire(['course' => $course->id]);
+        $q2 = $generator->create_questionnaire(['course' => $course->id]);
 
         $survey1 = survey::from_sid($q1->surveyid());
         $survey2 = survey::from_sid($q2->surveyid());
@@ -725,7 +724,7 @@ final class survey_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
         $sid = $questionnaire->surveyid();
         $originaltitle = $DB->get_field('questionnaire_survey', 'title', ['id' => $sid]);
 
@@ -746,7 +745,7 @@ final class survey_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
 
         $survey = survey::from_sid($questionnaire->surveyid());
 
@@ -902,7 +901,7 @@ final class survey_test extends \advanced_testcase {
     private function make_real_questionnaire(): \mod_questionnaire\questionnaire {
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
         return \mod_questionnaire\questionnaire::from_instanceid($questionnaire->id());
     }
 
@@ -1310,7 +1309,7 @@ final class survey_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course(['fullname' => 'Course & <i>Two</i>']);
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
-        $questionnaire = $generator->create_instance(['course' => $course->id]);
+        $questionnaire = $generator->create_questionnaire(['course' => $course->id]);
         $generator->create_content($questionnaire, ['realm' => 'template']);
         // Names with markup can arrive through imports and web services.
         $DB->set_field('questionnaire', 'name', 'Quiz & <b>One</b>', ['id' => $questionnaire->id()]);
@@ -1362,5 +1361,59 @@ final class survey_test extends \advanced_testcase {
         $newsection = $DB->get_record('questionnaire_fb_sections', ['surveyid' => $newsid]);
         $this->assertEquals(1, $newsection->sectionheadingtrust);
         $this->assertEquals(1, $DB->get_field('questionnaire_feedback', 'feedbacktexttrust', ['sectionid' => $newsection->id]));
+    }
+
+    /**
+     * Copying a survey (as when creating a questionnaire from a template) copies each question's own fields.
+     */
+    public function test_copy_survey_copies_question_fields(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_questionnaire');
+        $template = $generator->create_questionnaire(['course' => $course->id]);
+        $generator->create_content($template, ['realm' => 'template']);
+        $sid = $template->surveyid();
+        $generator->create_question($template, [
+            'surveyid' => $sid, 'typeid' => QUESYESNO, 'name' => 'Q1', 'content' => 'Do you agree?', 'required' => 'y',
+        ]);
+        $generator->create_question($template, [
+            'surveyid' => $sid, 'typeid' => QUESTEXT, 'name' => 'Q2', 'content' => 'Your name', 'length' => 20, 'precise' => 25,
+        ]);
+        $generator->create_question($template, [
+            'surveyid' => $sid, 'typeid' => QUESRADIO, 'name' => 'Q3', 'content' => 'Pick one',
+        ], ['One', 'Two']);
+
+        $newsid = survey::copy_survey(
+            (new survey_record($sid))->to_record(),
+            survey::load_questions_for_survey($sid),
+            (int)$course->id
+        );
+
+        $fields = ['typeid', 'name', 'content', 'required', 'length', 'precise', 'deleted', 'extradata'];
+        $questionfields = function (int $surveyid) use ($DB, $fields): array {
+            $rows = $DB->get_records('questionnaire_question', ['surveyid' => $surveyid], 'position');
+            return array_map(fn($row) => array_intersect_key((array)$row, array_flip($fields)), array_values($rows));
+        };
+        $this->assertNotEquals($sid, $newsid);
+        $this->assertEquals($questionfields($sid), $questionfields($newsid));
+
+        $choices = function (int $surveyid) use ($DB): array {
+            return array_values($DB->get_records_sql_menu(
+                "SELECT c.id, c.content FROM {questionnaire_quest_choice} c
+                   JOIN {questionnaire_question} q ON q.id = c.questionid
+                  WHERE q.surveyid = ? ORDER BY c.id",
+                [$surveyid]
+            ));
+        };
+        $this->assertEquals(['One', 'Two'], $choices($newsid));
+
+        // The copied questions must load, as they do when the new questionnaire is opened.
+        $questions = survey::load_questions_for_survey($newsid);
+        $this->assertEquals(
+            [QUESYESNO, QUESTEXT, QUESRADIO],
+            array_values(array_map(fn($question) => $question->typeid(), $questions))
+        );
     }
 }
