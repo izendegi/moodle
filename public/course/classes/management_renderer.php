@@ -1288,6 +1288,15 @@ class core_course_management_renderer extends plugin_renderer_base {
                     array('class' => 'action-edit')
                 );
             }
+            // Copy.
+            if (helper::can_copy_course($course->id)) {
+                $actions[] = $this->output->action_icon(
+                    new moodle_url('/backup/copy.php', ['id' => $course->id]),
+                    new pix_icon('t/copy', get_string('copycourse')),
+                    null,
+                    ['class' => 'action-copy']
+                );
+            }
             // Delete.
             if ($course->can_delete()) {
                 $actions[] = $this->output->action_icon(
