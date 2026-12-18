@@ -431,43 +431,9 @@ class helper {
             return $actions;
         }
 
-        // Edit.
-        if ($course->can_edit()) {
-            $actions[] = array(
-                'url' => new \moodle_url('/course/edit.php', array('id' => $course->id, 'returnto' => 'catmanage')),
-                'icon' => new \pix_icon('t/edit', \get_string('edit')),
-                'attributes' => array('class' => 'action-edit')
-            );
-        }
-        // Copy.
-        if (self::can_copy_course($course->id)) {
-            $actions[] = array(
-                'url' => new \moodle_url('/backup/copy.php', array('id' => $course->id, 'returnto' => 'catmanage')),
-                'icon' => new \pix_icon('t/copy', \get_string('copycourse')),
-                'attributes' => array('class' => 'action-copy')
-            );
-        }
-        // Delete.
-        if ($course->can_delete()) {
-            $actions[] = array(
-                'url' => new \moodle_url('/course/delete.php', array('id' => $course->id)),
-                'icon' => new \pix_icon('t/delete', \get_string('delete')),
-                'attributes' => array('class' => 'action-delete')
-            );
-        }
-        // Show/Hide.
-        if ($course->can_change_visibility()) {
-            $actions[] = array(
-                'url' => new \moodle_url($baseurl, array('action' => 'hidecourse')),
-                'icon' => new \pix_icon('t/hide', \get_string('hide')),
-                'attributes' => array('data-action' => 'hide', 'class' => 'action-hide')
-            );
-            $actions[] = array(
-                'url' => new \moodle_url($baseurl, array('action' => 'showcourse')),
-                'icon' => new \pix_icon('t/show', \get_string('show')),
-                'attributes' => array('data-action' => 'show', 'class' => 'action-show')
-            );
-        }
+        // Edit, copy, delete and show/hide are shared with the search results listing.
+        $actions = array_values(self::get_course_common_listitem_actions($course, $baseurl, 'catmanage'));
+
         // Move up/down.
         if ($category->can_resort_courses()) {
             $actions[] = array(
@@ -480,6 +446,86 @@ class helper {
                 'icon' => new \pix_icon('t/down', \get_string('movedown')),
                 'attributes' => array('data-action' => 'movedown', 'class' => 'action-movedown')
             );
+        }
+        return $actions;
+    }
+
+    /**
+     * Returns an array of actions for a course listitem in the course search results.
+     *
+     * The array is keyed by action name (edit, copy, delete, hide, show) so that themes and plugins
+     * can add, remove or reorder actions without relying on their position.
+     *
+     * @param \core_course_list_element $course
+     * @return array[] Each action is an array with 'url', 'icon' and 'attributes' keys.
+     */
+    public static function get_course_search_listitem_actions(\core_course_list_element $course): array {
+        // If the course is marked for deletion, no more actions should be possible.
+        if ($course->deletioninprogress == self::COURSE_DELETION_IN_PROGRESS) {
+            return [];
+        }
+        if (!$course->can_access()) {
+            return [];
+        }
+        $baseurl = new \moodle_url(
+            '/course/managementsearch.php',
+            ['courseid' => $course->id, 'categoryid' => $course->category, 'sesskey' => \sesskey()]
+        );
+        return self::get_course_common_listitem_actions($course, $baseurl);
+    }
+
+    /**
+     * Returns the actions shared by the course listing of a category and the course search results.
+     *
+     * @param \core_course_list_element $course
+     * @param \moodle_url $baseurl Base URL for the show/hide actions.
+     * @param string|null $returnto Value of the returnto parameter for the edit and copy pages, if any.
+     * @return array[] Actions keyed by name (edit, copy, delete, hide, show).
+     */
+    protected static function get_course_common_listitem_actions(
+        \core_course_list_element $course,
+        \moodle_url $baseurl,
+        ?string $returnto = null
+    ): array {
+        $returnparams = $returnto === null ? [] : ['returnto' => $returnto];
+        $actions = [];
+
+        // Edit.
+        if ($course->can_edit()) {
+            $actions['edit'] = [
+                'url' => new \moodle_url('/course/edit.php', ['id' => $course->id] + $returnparams),
+                'icon' => new \pix_icon('t/edit', \get_string('edit')),
+                'attributes' => ['class' => 'action-edit'],
+            ];
+        }
+        // Copy.
+        if (self::can_copy_course($course->id)) {
+            $actions['copy'] = [
+                'url' => new \moodle_url('/backup/copy.php', ['id' => $course->id] + $returnparams),
+                'icon' => new \pix_icon('t/copy', \get_string('copycourse')),
+                'attributes' => ['class' => 'action-copy'],
+            ];
+        }
+        // Delete.
+        if ($course->can_delete()) {
+            $actions['delete'] = [
+                'url' => new \moodle_url('/course/delete.php', ['id' => $course->id]),
+                'icon' => new \pix_icon('t/delete', \get_string('delete')),
+                'attributes' => ['class' => 'action-delete'],
+            ];
+        }
+        // Show/Hide.
+        if ($course->can_change_visibility()) {
+            $actions['hide'] = [
+                'url' => new \moodle_url($baseurl, ['action' => 'hidecourse']),
+                'icon' => new \pix_icon('t/hide', \get_string('hide')),
+                'attributes' => ['data-action' => 'hide', 'class' => 'action-hide'],
+            ];
+            $actions['show'] = [
+                'url' => new \moodle_url($baseurl, ['action' => 'showcourse']),
+                'icon' => new \pix_icon('t/show', \get_string('show')),
+                'attributes' => ['data-action' => 'show', 'class' => 'action-show'],
+            ];
         }
         return $actions;
     }

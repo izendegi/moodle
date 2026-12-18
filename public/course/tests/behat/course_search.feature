@@ -73,3 +73,14 @@ Feature: Courses can be searched for and moved in bulk.
     And I click on category "Science" in the management interface
     And I should see "Biology Y1"
     And I should see "Biology Y2"
+
+  Scenario: Search results offer the same course actions as the category course listing
+    Given I log in as "admin"
+    And I go to the courses management page
+    When I set the field "Search" to "Biology"
+    And I press "Search"
+    Then "Edit" "link" should exist in the "Biology Y1" "list_item"
+    And "Copy course" "link" should exist in the "Biology Y1" "list_item"
+    And "Delete" "link" should exist in the "Biology Y1" "list_item"
+    And I click on "Copy course" "link" in the "Biology Y1" "list_item"
+    And I should see "Copy course"

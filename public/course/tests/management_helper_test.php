@@ -33,6 +33,8 @@ require_once($CFG->dirroot.'/course/tests/fixtures/course_capability_assignment.
  * @copyright  2013 Sam Hemelryk
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversMethod(\core_course\management\helper::class, 'get_course_search_listitem_actions')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\core_course\management\helper::class, 'get_course_listitem_actions')]
 final class management_helper_test extends \advanced_testcase {
 
     /** @var string Category management capability: moodle/category:manage */
@@ -1121,6 +1123,45 @@ final class management_helper_test extends \advanced_testcase {
         $this->assertArrayHasKey('permissions', $actions);
         $this->assertArrayHasKey('cohorts', $actions);
         $this->assertArrayHasKey('filters', $actions);
+    }
+
+    /**
+     * Tests that the course search results offer the same course actions as the category course listing.
+     */
+    public function test_get_course_search_listitem_actions(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $category = $generator->create_category();
+        $course = $generator->create_course(['category' => $category->id]);
+        $listelement = new core_course_list_element($course);
+
+        // An admin gets every action, keyed by name, and the same ones as in the category listing.
+        $this->setAdminUser();
+        $actions = \core_course\management\helper::get_course_search_listitem_actions($listelement);
+        $this->assertSame(['edit', 'copy', 'delete', 'hide', 'show'], array_keys($actions));
+        $this->assertSame('/backup/copy.php', $actions['copy']['url']->get_path(false));
+
+        $listitemactions = \core_course\management\helper::get_course_listitem_actions(
+            core_course_category::get($category->id),
+            $listelement
+        );
+        $listitemclasses = array_map(fn($action) => $action['attributes']['class'], $listitemactions);
+        $searchclasses = array_map(fn($action) => $action['attributes']['class'], array_values($actions));
+        $this->assertSame($searchclasses, array_values(array_diff($listitemclasses, ['action-moveup', 'action-movedown'])));
+
+        // A teacher can edit the course but cannot copy it, as copying requires moodle/course:create.
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $this->setUser($teacher);
+        $actions = \core_course\management\helper::get_course_search_listitem_actions($listelement);
+        $this->assertArrayHasKey('edit', $actions);
+        $this->assertArrayNotHasKey('copy', $actions);
+
+        // A course marked for deletion offers no actions.
+        $this->setAdminUser();
+        \core_course\management\helper::action_course_mark_for_deletioninprogress($course->id);
+        $listelement = new core_course_list_element(get_course($course->id));
+        $this->assertSame([], \core_course\management\helper::get_course_search_listitem_actions($listelement));
     }
 
     /**
