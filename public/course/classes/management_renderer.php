@@ -1267,56 +1267,16 @@ class core_course_management_renderer extends plugin_renderer_base {
      * @return string
      */
     public function search_listitem_actions(core_course_list_element $course) {
-        $baseurl = new moodle_url(
-            '/course/managementsearch.php',
-            array('courseid' => $course->id, 'categoryid' => $course->category, 'sesskey' => sesskey())
-        );
-        $actions = array();
-
-        // If the course is marked for deletion, no more actions should be possible.
-        if ($course->deletioninprogress == helper::COURSE_DELETION_IN_PROGRESS) {
-            return '';
-        }
-
-        // Edit.
-        if ($course->can_access()) {
-            if ($course->can_edit()) {
-                $actions[] = $this->output->action_icon(
-                    new moodle_url('/course/edit.php', array('id' => $course->id)),
-                    new pix_icon('t/edit', get_string('edit')),
-                    null,
-                    array('class' => 'action-edit')
-                );
-            }
-            // Delete.
-            if ($course->can_delete()) {
-                $actions[] = $this->output->action_icon(
-                    new moodle_url('/course/delete.php', array('id' => $course->id)),
-                    new pix_icon('t/delete', get_string('delete')),
-                    null,
-                    array('class' => 'action-delete')
-                );
-            }
-            // Show/Hide.
-            if ($course->can_change_visibility()) {
-                    $actions[] = $this->output->action_icon(
-                        new moodle_url($baseurl, array('action' => 'hidecourse')),
-                        new pix_icon('t/hide', get_string('hide')),
-                        null,
-                        array('data-action' => 'hide', 'class' => 'action-hide')
-                    );
-                    $actions[] = $this->output->action_icon(
-                        new moodle_url($baseurl, array('action' => 'showcourse')),
-                        new pix_icon('t/show', get_string('show')),
-                        null,
-                        array('data-action' => 'show', 'class' => 'action-show')
-                    );
-            }
-        }
+        $actions = \core_course\management\helper::get_course_search_listitem_actions($course);
         if (empty($actions)) {
             return '';
         }
-        return html_writer::span(join('', $actions), 'course-item-actions item-actions');
+        $actionshtml = [];
+        foreach ($actions as $action) {
+            $action['attributes']['role'] = 'button';
+            $actionshtml[] = $this->output->action_icon($action['url'], $action['icon'], null, $action['attributes']);
+        }
+        return html_writer::span(join('', $actionshtml), 'course-item-actions item-actions');
     }
 
     /**
